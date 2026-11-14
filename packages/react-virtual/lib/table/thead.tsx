@@ -3,13 +3,15 @@ import React, {
   useContext,
   useLayoutEffect,
   useMemo,
+  useRef,
 } from "react";
-import { useTableActions, useTableStore } from "./table";
+import { useTableActions, useTableResizable, useTableStore } from "./table";
 import { buildPrefixWidths } from "./tbody";
 
 interface TheadContextValue {
   columnCount: number;
   prefixWidths: number[];
+  resizable: boolean;
 }
 
 const TheadContext = createContext<TheadContextValue | null>(null);
@@ -27,10 +29,29 @@ interface IProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: React.ReactNode;
 }
 
+const TheadChildren = ({ children }: { children?: React.ReactNode }) => {
+  let currentCol = 0;
+  return (
+    <>
+      {React.Children.map(children, (child) => {
+        if (!React.isValidElement(child)) return child;
+        const childColSpan = Math.max(
+          1,
+          Math.floor((child.props as { colSpan?: number }).colSpan ?? 1)
+        );
+        const colIndex = currentCol;
+        currentCol += childColSpan;
+        return React.cloneElement(child, { colIndex } as Record<string, unknown>);
+      })}
+    </>
+  );
+};
+
 const Thead = ({ children, style, headerHeight = 50, ...props }: IProps) => {
   const contentWidth = useTableStore((s) => s.contentWidth);
   const columnCount = useTableStore((s) => s.columnCount);
   const columnWidths = useTableStore((s) => s.columnWidths);
+  const resizable = useTableResizable();
   const { setColumnWidths, setHeaderHeight } = useTableActions();
 
   const declaredWidths = useMemo(() => {
@@ -46,19 +67,34 @@ const Thead = ({ children, style, headerHeight = 50, ...props }: IProps) => {
     return widths;
   }, [children]);
 
+  // Only re-apply when the declared widths actually change value, so user
+  // resizes are preserved across re-renders that recreate the children.
+  const declaredKey = useMemo(() => declaredWidths.join(","), [declaredWidths]);
+  const appliedKeyRef = useRef<string | null>(null);
+
   useLayoutEffect(() => {
-    if (declaredWidths.length > 0) setColumnWidths(declaredWidths);
-  }, [declaredWidths, setColumnWidths]);
+    if (declaredWidths.length === 0) return;
+    if (appliedKeyRef.current === declaredKey) return;
+    appliedKeyRef.current = declaredKey;
+    setColumnWidths(declaredWidths);
+  }, [declaredKey, declaredWidths, setColumnWidths]);
 
   useLayoutEffect(() => {
     setHeaderHeight(headerHeight);
   }, [headerHeight, setHeaderHeight]);
 
-  const prefixWidths = useMemo(() => buildPrefixWidths(columnWidths), [columnWidths]);
+  const prefixWidths = useMemo(
+    () => buildPrefixWidths(columnWidths.length > 0 ? columnWidths : declaredWidths),
+    [columnWidths, declaredWidths]
+  );
 
   const contextValue = useMemo<TheadContextValue>(
-    () => ({ columnCount, prefixWidths }),
-    [columnCount, prefixWidths]
+    () => ({
+      columnCount: columnCount || declaredWidths.length,
+      prefixWidths,
+      resizable,
+    }),
+    [columnCount, prefixWidths, resizable, declaredWidths]
   );
 
   return (
@@ -79,7 +115,7 @@ const Thead = ({ children, style, headerHeight = 50, ...props }: IProps) => {
         }}
         {...props}
       >
-        {children}
+        <TheadChildren>{children}</TheadChildren>
       </div>
     </TheadContext.Provider>
   );

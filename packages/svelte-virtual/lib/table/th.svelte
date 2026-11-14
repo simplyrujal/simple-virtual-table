@@ -7,6 +7,8 @@
     colIndex,
     width = 100,
     colSpan = 1,
+    minWidth = 50,
+    maxWidth = undefined,
     style = "",
     ...restProps
   }: {
@@ -14,6 +16,8 @@
     colIndex?: number;
     width?: number;
     colSpan?: number;
+    minWidth?: number;
+    maxWidth?: number;
     style?: string;
     [key: string]: any;
   } = $props();
@@ -36,6 +40,54 @@
     const end = Math.min(col + colSpan, prefix.length - 1);
     return prefix[end] - prefix[start];
   });
+
+  const isResizable = $derived(
+    theadContext.resizable &&
+      colSpan === 1 &&
+      col + colSpan - 1 < theadContext.columnCount - 1
+  );
+
+  let dragging = $state(false);
+  let dragStartX = 0;
+  let dragStartWidth = 0;
+
+  const clamp = (next: number) =>
+    Math.min(maxWidth ?? Number.POSITIVE_INFINITY, Math.max(minWidth, next));
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (!isResizable) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragStartX = e.clientX;
+    dragStartWidth = effectiveWidth;
+    dragging = true;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!dragging) return;
+    const next = clamp(Math.round(dragStartWidth + (e.clientX - dragStartX)));
+    theadContext.setColumnWidth(col, next);
+  };
+
+  const onPointerUp = (e: PointerEvent) => {
+    if (!dragging) return;
+    dragging = false;
+    const el = e.currentTarget as HTMLElement;
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!isResizable) return;
+    const step = e.shiftKey ? 25 : 10;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      theadContext.setColumnWidth(
+        col,
+        clamp(effectiveWidth + (e.key === "ArrowRight" ? step : -step))
+      );
+    }
+  };
 </script>
 
 <div
@@ -60,4 +112,31 @@
   {...restProps}
 >
   {@render children()}
+  {#if isResizable}
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize column"
+      aria-valuenow={Math.round(effectiveWidth)}
+      aria-valuemin={minWidth}
+      aria-valuemax={maxWidth}
+      tabindex="0"
+      data-resize-handle
+      onpointerdown={onPointerDown}
+      onpointermove={onPointerMove}
+      onpointerup={onPointerUp}
+      onpointercancel={onPointerUp}
+      onkeydown={onKeyDown}
+      style:position="absolute"
+      style:top="0"
+      style:right="-4px"
+      style:width="8px"
+      style:height="100%"
+      style:cursor="col-resize"
+      style:z-index="20"
+      style:touch-action="none"
+      style:background-color={dragging ? "rgba(100,108,255,0.35)" : "transparent"}
+      style:transition={dragging ? "none" : "background-color 0.15s"}
+    ></div>
+  {/if}
 </div>

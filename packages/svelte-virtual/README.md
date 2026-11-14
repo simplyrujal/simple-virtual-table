@@ -90,6 +90,7 @@ Root component. Provides virtualization state and span layout to all children.
 | `overscan` | `number` | No | `5` | Extra rows rendered above/below the viewport |
 | `containerStyle` | `Record<string, string \| number>` | No | `{}` | CSS declarations merged onto the scroll container |
 | `containerClassName` | `string` | No | `""` | Class applied to the scroll container |
+| `resizable` | `boolean` | No | `false` | Enable drag-to-resize column handles (see [Resizable columns](#resizable-columns)) |
 | `getCellSpan` | `(row, col) => { rowSpan?, colSpan? } \| null` | No | — | Resolve spans from data (see [Spanning](#spanning)) |
 
 ### `Thead`
@@ -113,6 +114,8 @@ Header cell. Must be inside `Thead`.
 | `width` | `number` | No | `100` | Width in px (divided across `colSpan`) |
 | `colSpan` | `number` | No | `1` | Number of columns this header spans |
 | `colIndex` | `number` | No | auto | Column index; auto-assigned if omitted |
+| `minWidth` | `number` | No | `50` | Lower bound in px when resizing |
+| `maxWidth` | `number` | No | — | Upper bound in px when resizing |
 | `style` | `string` | No | `""` | CSS declarations merged onto the cell |
 | `...props` | `HTMLDivElement` | No | — | Standard div attributes |
 
@@ -209,6 +212,37 @@ Better when spans live in your data:
 - **`colSpan` is clamped to the column count.** A span wider than the table is cut to fit.
 
 ---
+
+## Resizable columns
+
+Set `resizable` on `Table` to let users drag column edges in the header.
+
+```svelte
+<Table totalData={rows.length} height={600} rowHeight={45} resizable>
+  <Thead>
+    <Th width={100}>ID</Th>
+    <Th width={200} minWidth={120}>Name</Th>
+    <Th width={250} maxWidth={400}>Email</Th>
+  </Thead>
+  <Tbody>
+    {#snippet children(startIndex, endIndex)}
+      <!-- ... -->
+    {/snippet}
+  </Tbody>
+</Table>
+```
+
+Behavior:
+
+- A drag handle appears on the right edge of every column **except the last**.
+- Dragging writes the new width into the shared column-width state; `Td` and `Th` widths follow immediately via prefix-sum offsets.
+- Widths clamp to `minWidth` (default `50`) and `maxWidth` (unset by default).
+- Uses pointer events, so mouse, touch, and pen all work. `touch-action: none` prevents scroll interference.
+- The committed widths are copied before mutation, so `$derived` consumers recompute correctly.
+
+**Keyboard:** the handle is focusable. `ArrowLeft`/`ArrowRight` adjust by 10px, or 25px with `Shift`.
+
+> A `Th` with `colSpan > 1` does not get a resize handle, since a single edge cannot unambiguously represent multiple columns.
 
 ## Virtualization
 

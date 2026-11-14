@@ -230,8 +230,9 @@
   <h1 style="margin-bottom: 20px; color: #213547;">Virtual Table Example</h1>
   <p style="margin-bottom: 20px; color: #666;">
     Showing {data.length.toLocaleString()} rows. Only the visible window is rendered.
+    Drag the column edges in the header to resize.
   </p>
-  <Table totalData={data.length} height={600} rowHeight={45}>
+  <Table totalData={data.length} height={600} rowHeight={45} resizable>
     <Thead>
       <Th width={100}>ID</Th>
       <Th width={200}>Name</Th>

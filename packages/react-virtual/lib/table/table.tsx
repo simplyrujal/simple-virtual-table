@@ -26,6 +26,7 @@ export interface TableState {
   startIndex: number;
   endIndex: number;
   columnCount: number;
+  resizable: boolean;
 }
 
 export interface TableStore {
@@ -35,6 +36,7 @@ export interface TableStore {
     patch: Partial<TableState> | ((state: TableState) => Partial<TableState>)
   ) => void;
   setColumnWidths: (widths: number[]) => void;
+  setColumnWidth: (index: number, width: number) => void;
   setHeaderHeight: (height: number) => void;
 }
 
@@ -51,6 +53,8 @@ export interface SpanContextValue {
 }
 
 const TableContext = createContext<TableStore | null>(null);
+const ResizableContext = createContext(false);
+export const useTableResizable = (): boolean => useContext(ResizableContext);
 const SpanContext = createContext<SpanContextValue | null>(null);
 
 export const useTableStore = <T,>(selector: (state: TableState) => T): T => {
@@ -67,7 +71,7 @@ export const useTableStore = <T,>(selector: (state: TableState) => T): T => {
 
 export const useTableActions = (): Pick<
   TableStore,
-  "setColumnWidths" | "setHeaderHeight"
+  "setColumnWidths" | "setColumnWidth" | "setHeaderHeight"
 > => {
   const store = useContext(TableContext);
   if (!store) {
@@ -75,6 +79,7 @@ export const useTableActions = (): Pick<
   }
   return {
     setColumnWidths: store.setColumnWidths,
+    setColumnWidth: store.setColumnWidth,
     setHeaderHeight: store.setHeaderHeight,
   };
 };
@@ -130,6 +135,7 @@ export interface TableProps {
   overscan?: number;
   children: ReactNode;
   containerClassName?: string;
+  resizable?: boolean;
   getCellSpan?: (row: number, col: number) => CellSpanSource | null | undefined;
 }
 
@@ -141,6 +147,7 @@ const Table = ({
   overscan = 5,
   containerStyle,
   containerClassName,
+  resizable = false,
   getCellSpan,
 }: TableProps) => {
   const scrollElementRef = useRef<HTMLDivElement>(null);
@@ -159,6 +166,7 @@ const Table = ({
       startIndex: 0,
       endIndex: 0,
       columnCount: 0,
+      resizable: false,
     };
 
     const listeners = new Set<() => void>();
@@ -198,6 +206,14 @@ const Table = ({
       setColumnWidths: (widths) => {
         storeRef.current?.setState({ columnWidths: widths });
       },
+      setColumnWidth: (index, width) => {
+        const store = storeRef.current;
+        if (!store) return;
+        const current = store.getSnapshot().columnWidths;
+        const next = current.slice();
+        next[index] = width;
+        store.setState({ columnWidths: next });
+      },
       setHeaderHeight: (height) => {
         storeRef.current?.setState({ headerHeight: height });
       },
@@ -207,8 +223,8 @@ const Table = ({
   const store = storeRef.current!;
 
   useEffect(() => {
-    store.setState({ totalData, rowHeight, height, overscan });
-  }, [totalData, rowHeight, height, overscan, store]);
+    store.setState({ totalData, rowHeight, height, overscan, resizable });
+  }, [totalData, rowHeight, height, overscan, resizable, store]);
 
   const handleScroll = useCallback(
     (e: React.UIEvent<HTMLDivElement>) => {
@@ -219,6 +235,7 @@ const Table = ({
 
   return (
     <TableContext.Provider value={store}>
+      <ResizableContext.Provider value={resizable}>
       <TableSpanProvider
         store={store}
         getCellSpan={getCellSpan}
@@ -242,6 +259,7 @@ const Table = ({
           {children}
         </div>
       </TableSpanProvider>
+      </ResizableContext.Provider>
     </TableContext.Provider>
   );
 };

@@ -15,6 +15,7 @@
     containerStyle = {},
     overscan = 5,
     containerClassName = "",
+    resizable = false,
     getCellSpan = undefined,
     children,
   }: {
@@ -24,6 +25,7 @@
     containerStyle?: Record<string, string | number>;
     overscan?: number;
     containerClassName?: string;
+    resizable?: boolean;
     getCellSpan?: (row: number, col: number) => CellSpanSource | null | undefined;
     children: any;
   } = $props();
@@ -62,6 +64,13 @@
 
   const commitColumnWidths = () => {
     columnWidths = pendingWidths.filter((w) => w !== undefined);
+  };
+
+  const setColumnWidth = (index: number, width: number) => {
+    const next = columnWidths.slice();
+    next[index] = width;
+    columnWidths = next;
+    pendingWidths = next.slice();
   };
 
   const spanLayout: SpanLayout = $derived.by(() => {
@@ -120,6 +129,10 @@
     beginColumnRegistration,
     registerColumn,
     commitColumnWidths,
+    setColumnWidth,
+    get resizable() {
+      return resizable;
+    },
     setHeaderHeight(h: number) {
       headerHeight = h;
     },

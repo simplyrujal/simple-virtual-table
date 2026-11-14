@@ -34,6 +34,10 @@
     beginColumnRegistration: tableContext.beginColumnRegistration,
     registerColumn: tableContext.registerColumn,
     commitColumnWidths: tableContext.commitColumnWidths,
+    setColumnWidth: tableContext.setColumnWidth,
+    get resizable() {
+      return tableContext.resizable;
+    },
     nextColSpan(declared: number) {
       const col = cursor;
       cursor = col + declared;

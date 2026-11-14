@@ -1,121 +1,118 @@
-# Simple Virtual Table Monorepo
+# Simple Virtual Table
 
-A pnpm workspace monorepo containing separate packages for React and Svelte with corresponding test applications.
+Virtualized table components for **React** and **Svelte 5** — row & column spanning, row
+virtualization, and a constant number of DOM nodes regardless of dataset size.
+
+| Package | Framework | npm |
+| --- | --- | --- |
+| [`react-virtual`](packages/react-virtual) | React 19 | `simple-virtual-table-react` |
+| [`svelte-virtual`](packages/svelte-virtual) | Svelte 5 | `simple-virtual-table-svelte` |
+
+Both packages share the same API surface, spanning behavior, and virtualization math. Only the
+templating idiom differs (JSX render function vs. Svelte snippet).
+
+```bash
+npm install simple-virtual-table-react
+npm install simple-virtual-table-svelte
+```
+
+See each package README for full docs: [React](packages/react-virtual/README.md) ·
+[Svelte](packages/svelte-virtual/README.md).
+
+---
 
 ## Structure
 
 ```
+.
 ├── apps/
-│   ├── react-app/          # React test application
-│   └── svelte-app/         # Svelte test application
+│   ├── react-app/            # React demo (Vite)
+│   └── svelte-app/           # Svelte demo (Vite)
 ├── packages/
-│   ├── react-virtual/      # React package
-│   └── svelte-virtual/     # Svelte package
-└── pnpm-workspace.yaml     # Workspace configuration
+│   ├── react-virtual/        # simple-virtual-table-react
+│   └── svelte-virtual/       # simple-virtual-table-svelte
+├── pnpm-workspace.yaml
+└── package.json
 ```
 
-## Packages
+**Package manager:** pnpm (`pnpm@10.20.0`). Do not use npm or yarn — the lockfile is
+`pnpm-lock.yaml`.
 
-### @simple-virtual-table/react-virtual
+---
 
-A React package containing virtual table components.
-
-**Location:** `packages/react-virtual/`
-
-**Components:**
-
-- `Table` - Main table container component
-- `Thead` - Table header component
-- `Tbody` - Table body component
-- `Tr` - Table row component
-- `Th` - Table header cell component
-- `Td` - Table data cell component
-
-### @simple-virtual-table/svelte-virtual
-
-A Svelte package containing virtual table components.
-
-**Location:** `packages/svelte-virtual/`
-
-**Components:**
-
-- `Table` - Main table container component
-- `Thead` - Table header component
-- `Tbody` - Table body component
-- `Tr` - Table row component
-- `Th` - Table header cell component
-- `Td` - Table data cell component
-
-## Getting Started
-
-### Installation
+## Getting started
 
 ```bash
 pnpm install
 ```
 
-### Running Applications
-
-**React App:**
+### Demos
 
 ```bash
-pnpm --filter react-app dev
-# or
-pnpm start:react-app
+pnpm start:react      # React demo
+pnpm start:svelte     # Svelte demo
+pnpm start            # Both in parallel
 ```
 
-**Svelte App:**
+### Build
 
 ```bash
-pnpm --filter svelte-app dev
-# or
-pnpm start:svelte-app
+pnpm build            # Packages + apps
+pnpm build:packages   # Both libraries only
+pnpm build:apps       # Both demo apps only
+pnpm build:react      # react-virtual only
+pnpm build:svelte     # svelte-virtual only
 ```
 
-**Both Apps:**
+### Verification
 
 ```bash
-pnpm start
+pnpm --filter react-app lint      # ESLint (React demo)
+pnpm --filter svelte-app check    # svelte-check + tsc (Svelte demo)
 ```
 
-### Building Packages
-
-Both packages can be built using Vite for production-ready libraries with TypeScript declarations:
-
-**Build all packages:**
+### Publish
 
 ```bash
-pnpm run build:packages
+pnpm publish:react
+pnpm publish:svelte
+pnpm publish:all
 ```
 
-**Build individual packages:**
+---
 
-```bash
-pnpm run build:react
-pnpm run build:svelte
-```
+## How it works
 
-**Build everything (packages + apps):**
+1. **`Table`** tracks scroll position and computes the visible row range from `height`,
+   `rowHeight`, and `overscan`.
+2. **`Tbody`** exposes that range to the consumer, which renders only those rows.
+3. **`Tr`** is absolutely positioned at `rowIndex * rowHeight`; the body container is sized
+   `totalData * rowHeight`, so the scrollbar reflects the full dataset.
+4. **Spanning** is resolved once per visible window into a layout, then cells are placed
+   deterministically — no counters, no render-order dependence.
 
-```bash
-pnpm run build:all
-```
+### Span resolution
 
-### Development
+`colSpan` / `rowSpan` come from either per-cell props or a `getCellSpan(row, col)` resolver on
+`Table`. Spans are **clamped to the rendered window**: a `rowSpan` larger than the visible slice is
+truncated. This keeps rendering constant-time instead of measuring unmounted rows.
 
-The packages are configured to work directly with Vite's bundler. Both React and Svelte packages can be used directly from source during development, and built for production with full TypeScript support.
+---
 
-## How It Works
+## Development
 
-1. **Workspace Configuration**: The `pnpm-workspace.yaml` defines the workspace structure
-2. **Package Configuration**: Each package exports its source files directly (lib/index.ts)
-3. **App Integration**: Apps import from packages using `workspace:*` protocol
-4. **TypeScript**: Source files are written in TypeScript and transpiled by Vite
+Libraries live in `packages/*/lib/`; build output goes to `packages/*/dist/` (git-ignored). Demo
+apps consume the packages via the `workspace:*` protocol.
 
-## Testing the Packages
+The two packages resolve differently:
 
-Both test applications import and use the virtual table components from their respective packages to create performant, virtualized tables.
+- **React** resolves to `dist/` (`exports.import` → `dist/index.mjs`, `exports.types` →
+  `dist/index.d.ts`). Run `pnpm build:react` after changing library code, or the demo runs stale
+  output.
+- **Svelte** resolves to source (`exports.svelte` → `lib/index.ts`), so the demo picks up changes
+  directly — but its **types** still come from `dist/index.d.ts`, so run `pnpm build:svelte` after
+  changing public types or `svelte-check` reports stale errors.
 
-## Package Manager
+## License
 
-This project uses **pnpm** with workspace protocol (`workspace:*`) to link packages within the monorepo.
+ISC

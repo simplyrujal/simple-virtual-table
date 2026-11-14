@@ -1,18 +1,14 @@
 <script lang="ts">
   import { getContext, setContext } from "svelte";
   import { tableContextKey, tbodyContextKey } from "./context";
+  import { coverKey } from "./spans";
 
-  let { children, ...props } = $props();
+  let { children, style = "", ...props } = $props();
 
   const tableContext = getContext(tableContextKey) as any;
   if (!tableContext) throw new Error("<Tbody> must be used inside <Table>");
 
   const totalHeight = $derived(tableContext.totalData * tableContext.rowHeight);
-
-  // Spanning map to track occupied cells: row index -> Set of occupied column indices
-  let spanningMap = $state<Record<number, Set<number>>>({});
-
-  let rowCounter = $state(0);
 
   setContext(tbodyContextKey, {
     get contentWidth() {
@@ -24,43 +20,37 @@
     get columnWidths() {
       return tableContext.columnWidths;
     },
+    get prefixWidths() {
+      return tableContext.prefixWidths;
+    },
     get columnCount() {
       return tableContext.columnCount;
     },
     get startIndex() {
       return tableContext.startIndex;
     },
-    registerSpan(row: number, col: number, rowSpan: number, colSpan: number) {
-      if (rowSpan <= 1 && colSpan <= 1) return;
-      
-      for (let r = row; r < row + rowSpan; r++) {
-        if (!spanningMap[r]) spanningMap[r] = new Set();
-        for (let c = col; c < col + colSpan; c++) {
-          // Don't mark the origin cell as occupied for itself
-          if (r === row && c === col) continue;
-          spanningMap[r].add(c);
-        }
-      }
+    get endIndex() {
+      return tableContext.endIndex;
     },
-    isOccupied(row: number, col: number) {
-      return spanningMap[row]?.has(col) || false;
+    get spanLayout() {
+      return tableContext.spanLayout;
     },
-    getNextRowIndex() {
-      return rowCounter++;
-    }
+    isCovered(row: number, col: number) {
+      return tableContext.spanLayout.covered.has(
+        coverKey(row, col, tableContext.columnCount)
+      );
+    },
   });
 </script>
 
 <div
-  style="position: relative; height: {totalHeight}px; width: 100%; min-width: {tableContext.contentWidth}px; box-sizing: border-box;"
+  style:position="relative"
+  style:height="{totalHeight}px"
+  style:width="100%"
+  style:min-width="{tableContext.contentWidth}px"
+  style:box-sizing="border-box"
+  style={style}
   {...props}
 >
-  <div style="height: {tableContext.startIndex * tableContext.rowHeight}px;"></div>
-
-  <!-- Reset counters at the start of every render -->
-  <!-- svelte-ignore state_referenced_locally -->
-  { (rowCounter = 0, spanningMap = {}, "") }
   {@render children(tableContext.startIndex, tableContext.endIndex)}
-
-  <div style="height: {(tableContext.totalData - tableContext.endIndex) * tableContext.rowHeight}px;"></div>
 </div>

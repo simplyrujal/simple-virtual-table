@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useMemo } from "react";
+import { useTableSpan } from "./table";
 import { useTbodyContext } from "./tbody";
 
 interface TrContextValue {
   columnCount: number;
-  columnWidths: number[];
+  prefixWidths: number[];
   rowHeight: number;
-  // Context exists to ensure Th is wrapped in Thead
-  // The colIndex is injected via props by React.cloneElement
+  rowIndex: number;
+  colSpanAt: (col: number) => { rowSpan: number; colSpan: number };
 }
 
 const TrContext = createContext<TrContextValue | null>(null);
@@ -14,65 +15,81 @@ const TrContext = createContext<TrContextValue | null>(null);
 export const useTrContext = (): TrContextValue => {
   const context = useContext(TrContext);
   if (!context) {
-    throw new Error("Tr component must be used inside Tbody component");
+    throw new Error("Td component must be used inside Tr component");
   }
   return context;
 };
 
+const DEFAULT_SPAN = { rowSpan: 1, colSpan: 1 };
+
 interface TrProps extends React.HTMLAttributes<HTMLDivElement> {
-  rowIndex?: number; // This prop is automatically injected by Tbody via React.cloneElement
+  rowIndex: number;
+  children?: React.ReactNode;
 }
 
 const Tr = ({ children, style, rowIndex, ...props }: TrProps) => {
-  // Ensure Tr is used within Tbody context - throws error if not wrapped
-  const { contentWidth, rowHeight, columnCount, columnWidths } =
-    useTbodyContext();
+  const { contentWidth, rowHeight, columnCount, prefixWidths } = useTbodyContext();
+  const span = useTableSpan();
+  const totalColumns = span?.columnCount || columnCount;
 
-  // rowIndex is injected by Tbody component via React.cloneElement as absolute index
-  // If it's missing, that's an error condition
-  if (rowIndex === undefined) {
-    throw new Error(
-      "Tr component must receive rowIndex prop. Make sure it's used inside Tbody component."
-    );
-  }
+  const isCovered = (col: number): boolean =>
+    span ? span.isCovered(rowIndex, col) : false;
 
-  const contextValue: TrContextValue = useMemo(
-    () => ({
-      columnCount,
-      columnWidths,
-      rowHeight,
-    }),
-    [columnCount, columnWidths, rowHeight]
+  const colSpanAt = (col: number) =>
+    span ? span.spanFor(rowIndex, col) : DEFAULT_SPAN;
+
+  const rowHeightForRow = (): number => {
+    if (!span) return rowHeight;
+    let maxSpan = 1;
+    for (const cell of span.layout.cells) {
+      if (cell.row === rowIndex && cell.rowSpan > maxSpan) {
+        maxSpan = cell.rowSpan;
+      }
+    }
+    return rowHeight * maxSpan;
+  };
+
+  let cursor = 0;
+  const assigned = React.Children.map(children, (child) => {
+    if (!React.isValidElement(child)) return child;
+    const childProps = child.props as { colIndex?: number; colSpan?: number };
+
+    if (childProps.colIndex !== undefined) {
+      cursor = childProps.colIndex + (childProps.colSpan ?? 1);
+      return child;
+    }
+
+    while (cursor < totalColumns && isCovered(cursor)) cursor++;
+    const col = cursor;
+    cursor = col + (childProps.colSpan ?? 1);
+    return React.cloneElement(child, { colIndex: col } as Record<string, unknown>);
+  });
+
+  const contextValue = useMemo<TrContextValue>(
+    () => ({ columnCount, prefixWidths, rowHeight, rowIndex, colSpanAt }),
+    [columnCount, prefixWidths, rowHeight, rowIndex, span]
   );
-
-  let currentColIndex = 0;
 
   return (
     <TrContext.Provider value={contextValue}>
       <div
         style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: rowIndex * rowHeight,
           display: "flex",
           width: "100%",
           minWidth: contentWidth,
-          height: rowHeight,
-          ...style,
+          height: rowHeightForRow(),
           borderBottom: "1px solid #e0e0e0",
           backgroundColor: rowIndex % 2 === 0 ? "#ffffff" : "#fafafa",
-          transition: "background-color 0.2s",
           boxSizing: "border-box",
-          position: "relative",
+          ...style,
         }}
         {...props}
       >
-        {React.Children.map(children, (child) => {
-          if (React.isValidElement(child)) {
-            const colSpan = (child.props as any).colSpan || 1;
-            const index = currentColIndex;
-            currentColIndex += colSpan;
-            return React.cloneElement(child, { colIndex: index } as any);
-          }
-          return child;
-        })}
+        {assigned}
       </div>
     </TrContext.Provider>
   );

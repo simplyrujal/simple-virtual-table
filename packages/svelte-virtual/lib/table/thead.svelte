@@ -1,39 +1,52 @@
 <script lang="ts">
   import { getContext, setContext } from "svelte";
+  import { onMount } from "svelte";
   import { tableContextKey, theadContextKey } from "./context";
 
-  const tableContext = getContext(tableContextKey);
+  const tableContext = getContext(tableContextKey) as any;
   if (!tableContext) throw new Error("<Thead> must be used inside <Table>");
 
-  let { children, headerHeight = 50, style = "", ...props } = $props();
+  let {
+    children,
+    headerHeight = 50,
+    style = "",
+    ...props
+  }: {
+    children: any;
+    headerHeight?: number;
+    style?: string;
+    [key: string]: any;
+  } = $props();
 
-  const { columnCount, setColumnWidths } = tableContext as any;
-
-  // Provide TheadContext (similar to TheadContext.Provider in React)
-  let colCounter = $state(0);
+  let cursor = 0;
+  tableContext.beginColumnRegistration();
 
   setContext(theadContextKey, {
     get columnCount() {
       return tableContext.columnCount;
     },
+    get prefixWidths() {
+      return tableContext.prefixWidths;
+    },
     get columnWidths() {
       return tableContext.columnWidths;
     },
-    setColumnWidths,
-    getNextColIndex(colSpan = 1) {
-      const index = colCounter;
-      colCounter += colSpan;
-      return index;
+    beginColumnRegistration: tableContext.beginColumnRegistration,
+    registerColumn: tableContext.registerColumn,
+    commitColumnWidths: tableContext.commitColumnWidths,
+    nextColSpan(declared: number) {
+      const col = cursor;
+      cursor = col + declared;
+      return col;
     },
   });
 
-  $effect(() => {
-    colCounter = 0;
+  onMount(() => {
+    tableContext.setHeaderHeight(headerHeight);
+    tableContext.commitColumnWidths();
   });
 </script>
 
-<!-- svelte-ignore state_referenced_locally -->
-{ (colCounter = 0, "") }
 <div
   data-thead-container
   style:position="sticky"

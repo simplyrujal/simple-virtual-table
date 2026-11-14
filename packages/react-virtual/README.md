@@ -1,20 +1,36 @@
-# Simple Virtual Table - React
+# Simple Virtual Table — React
 
-A declarative, high-performance virtual table component for React with automatic row virtualization.
+A declarative, high-performance virtualized table for React with row & column spanning.
+
+Build large tables (100,000+ rows) without rendering them all. Only the visible window — plus a
+small overscan buffer — is mounted at any time.
+
+- ⚡ **Row virtualization** — a constant number of DOM nodes regardless of dataset size
+- 🧩 **`colSpan` / `rowSpan`** — merged cells, driven by props or a data resolver
+- 🎯 **Granular re-renders** — `useSyncExternalStore` selectors, so scrolling doesn't re-render headers
+- 🧵 **SSR-safe** — renders correctly on the server (Next.js, Remix, Astro)
+- 🟦 **Zero runtime dependencies** — `react` is the only peer dependency
+- 🔠 **Fully typed** — TypeScript definitions included
 
 ![Virtual Table Example](https://raw.githubusercontent.com/simplyrujal/simple-virtual-table/main/packages/react-virtual/assets/image.png)
+
+---
 
 ## Installation
 
 ```bash
 npm install simple-virtual-table-react
 # or
-yarn add simple-virtual-table-react
-# or
 pnpm add simple-virtual-table-react
+# or
+yarn add simple-virtual-table-react
 ```
 
-## Quick Start
+**Peer dependency:** `react` `^19.1.1` (plus `react-dom` for your app).
+
+---
+
+## Quick start
 
 ```tsx
 import { Table, Tbody, Td, Th, Thead, Tr } from "simple-virtual-table-react";
@@ -23,465 +39,317 @@ interface User {
   id: number;
   name: string;
   email: string;
-  age: number;
-  status: string;
-  width?: number;
-  phone?: string;
-  department?: string;
-  salary?: number;
-  location?: string;
-  joinDate?: string;
-  manager?: string;
 }
 
-const colors: Record<string, string> = {
-  Active: "#51cf66",
-  Inactive: "#ffd43b",
-  Pending: "#74c0fc",
-};
+const data: User[] = Array.from({ length: 10_000 }, (_, i) => ({
+  id: i + 1,
+  name: `User ${i + 1}`,
+  email: `user${i + 1}@example.com`,
+}));
 
-const generateData = (count: number): User[] => {
-  return Array.from({ length: count }, (_, i) => ({
-    id: i + 1,
-    name: `User ${i + 1}`,
-    email: `user${i + 1}@example.com`,
-    age: 20 + (i % 50),
-    status: i % 3 === 0 ? "Active" : i % 3 === 1 ? "Inactive" : "Pending",
-  }));
-};
-
-const data = generateData(10000); // Large dataset to showcase virtualization
-
-const smallData: User[] = [
-  {
-    id: 1,
-    name: "John Doe",
-    email: "john@example.com",
-    age: 30,
-    status: "Active",
-    width: 100,
-    phone: "+1-555-0101",
-    department: "Engineering",
-    salary: 95000,
-    location: "New York",
-    joinDate: "2020-01-15",
-    manager: "Alice Johnson",
-  },
-  {
-    id: 2,
-    name: "Jane Smith",
-    email: "jane@example.com",
-    age: 25,
-    status: "Inactive",
-    width: 200,
-    phone: "+1-555-0102",
-    department: "Marketing",
-    salary: 72000,
-    location: "San Francisco",
-    joinDate: "2021-03-22",
-    manager: "Bob Williams",
-  },
-  {
-    id: 3,
-    name: "Jim Johnson",
-    email: "jim@example.com",
-    age: 35,
-    status: "Pending",
-    width: 150,
-    phone: "+1-555-0103",
-    department: "Sales",
-    salary: 85000,
-    location: "Chicago",
-    joinDate: "2019-06-10",
-    manager: "Carol Davis",
-  },
-  {
-    id: 4,
-    name: "Jill Williams",
-    email: "jill@example.com",
-    age: 40,
-    status: "Active",
-    width: 180,
-    phone: "+1-555-0104",
-    department: "HR",
-    salary: 68000,
-    location: "Boston",
-    joinDate: "2022-02-08",
-    manager: "David Brown",
-  },
-  {
-    id: 5,
-    name: "Jack Brown",
-    email: "jack@example.com",
-    age: 45,
-    status: "Inactive",
-    width: 120,
-    phone: "+1-555-0105",
-    department: "Engineering",
-    salary: 110000,
-    location: "Seattle",
-    joinDate: "2018-09-12",
-    manager: "Alice Johnson",
-  },
-  {
-    id: 6,
-    name: "Sarah Davis",
-    email: "sarah@example.com",
-    age: 28,
-    status: "Pending",
-    width: 160,
-    phone: "+1-555-0106",
-    department: "Marketing",
-    salary: 75000,
-    location: "Los Angeles",
-    joinDate: "2021-11-05",
-    manager: "Bob Williams",
-  },
-  {
-    id: 7,
-    name: "Mike Wilson",
-    email: "mike@example.com",
-    age: 32,
-    status: "Active",
-    width: 140,
-    phone: "+1-555-0107",
-    department: "Sales",
-    salary: 88000,
-    location: "Austin",
-    joinDate: "2020-07-20",
-    manager: "Carol Davis",
-  },
-  {
-    id: 8,
-    name: "Emily Taylor",
-    email: "emily@example.com",
-    age: 27,
-    status: "Inactive",
-    width: 170,
-    phone: "+1-555-0108",
-    department: "Finance",
-    salary: 92000,
-    location: "Denver",
-    joinDate: "2022-04-14",
-    manager: "Frank Miller",
-  },
-  {
-    id: 9,
-    name: "David Anderson",
-    email: "david@example.com",
-    age: 38,
-    status: "Pending",
-    width: 110,
-    phone: "+1-555-0109",
-    department: "Engineering",
-    salary: 105000,
-    location: "Portland",
-    joinDate: "2019-12-03",
-    manager: "Alice Johnson",
-  },
-  {
-    id: 10,
-    name: "Lisa Martinez",
-    email: "lisa@example.com",
-    age: 33,
-    status: "Active",
-    width: 190,
-    phone: "+1-555-0110",
-    department: "HR",
-    salary: 70000,
-    location: "Miami",
-    joinDate: "2021-08-18",
-    manager: "David Brown",
-  },
-  {
-    id: 11,
-    name: "Tom Thompson",
-    email: "tom@example.com",
-    age: 29,
-    status: "Inactive",
-    width: 130,
-    phone: "+1-555-0111",
-    department: "Finance",
-    salary: 78000,
-    location: "Phoenix",
-    joinDate: "2022-01-25",
-    manager: "Frank Miller",
-  },
-  {
-    id: 12,
-    name: "Anna Garcia",
-    email: "anna@example.com",
-    age: 36,
-    status: "Pending",
-    width: 145,
-    phone: "+1-555-0112",
-    department: "Sales",
-    salary: 82000,
-    location: "Nashville",
-    joinDate: "2020-05-30",
-    manager: "Carol Davis",
-  },
-];
-
-function App() {
+export default function App() {
   return (
-    <div style={{ padding: "20px" }}>
-      <h1 style={{ marginBottom: "20px", color: "#213547" }}>
-        Virtual Table Example
-      </h1>
-      <p style={{ marginBottom: "20px", color: "#666" }}>
-        Showing {data.length.toLocaleString()} rows with virtual scrolling
-      </p>
-      <Table totalData={data.length} height={600} rowHeight={45}>
-        <Thead>
-          <Th width={100}>ID</Th>
-          <Th width={100}>Name</Th>
-          <Th width={250}>Email</Th>
-          <Th width={100}>Age</Th>
-          <Th width={100}>Status</Th>
-        </Thead>
-        <Tbody>
-          {data.map((_row: User) => {
-            // Pass rowIndex manually since we're mapping ourselves, not letting Tbody map
-            // Tr will inject colIndex to Td children automatically
-            const status = _row.status;
-            return (
-              <Tr key={_row.id}>
-                <Td>
-                  <strong>{_row.id}</strong>
-                </Td>
-                <Td>
-                  <span style={{ color: "#646cff", fontWeight: 500 }}>
-                    {_row.name}
-                  </span>
-                </Td>
-                <Td>{_row.email}</Td>
-                <Td>
-                  <span
-                    style={{
-                      color: _row.age > 50 ? "#ff6b6b" : "#51cf66",
-                    }}
-                  >
-                    {_row.age}
-                  </span>
-                </Td>
-                <Td>
-                  <span
-                    style={{
-                      padding: "4px 8px",
-                      borderRadius: "4px",
-                      backgroundColor: colors[status] + "20",
-                      color: colors[status],
-                      fontSize: "12px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    {status}
-                  </span>
-                </Td>
-              </Tr>
-            );
-          })}
-        </Tbody>
-      </Table>
-      <br />
-      <Table totalData={smallData.length} rowHeight={45} height={400}>
-        <Thead>
-          <Th width={100}>ID</Th>
-          <Th width={200}>Name</Th>
-          <Th width={300}>Email</Th>
-          <Th width={100}>Age</Th>
-          <Th width={100}>Status</Th>
-          <Th width={150}>Phone</Th>
-          <Th width={150}>Department</Th>
-          <Th width={120}>Salary</Th>
-          <Th width={150}>Location</Th>
-          <Th width={120}>Join Date</Th>
-          <Th width={180}>Manager</Th>
-        </Thead>
-        <Tbody>
-          {smallData.map((row) => (
-            <Tr key={row.id}>
+    <Table totalData={data.length} height={600} rowHeight={45}>
+      <Thead>
+        <Th width={100}>ID</Th>
+        <Th width={200}>Name</Th>
+        <Th width={280}>Email</Th>
+      </Thead>
+      <Tbody>
+        {(startIndex, endIndex) =>
+          data.slice(startIndex, endIndex).map((row, i) => (
+            <Tr key={row.id} rowIndex={startIndex + i}>
               <Td>{row.id}</Td>
               <Td>{row.name}</Td>
               <Td>{row.email}</Td>
-              <Td>{row.age}</Td>
-              <Td>{row.status}</Td>
-              <Td>{row.phone || "-"}</Td>
-              <Td>{row.department || "-"}</Td>
-              <Td>{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td>
-              <Td>{row.location || "-"}</Td>
-              <Td>{row.joinDate || "-"}</Td>
-              <Td>{row.manager || "-"}</Td>
             </Tr>
-          ))}
-        </Tbody>
-      </Table>
-    </div>
+          ))
+        }
+      </Tbody>
+    </Table>
   );
 }
-
-export default App;
 ```
+
+> **Render a window, not the whole dataset.**
+> `Tbody` accepts a **render function** `(startIndex, endIndex) => ...`. Slice your data to that
+> range and map over the slice. Mapping all 10,000 rows defeats virtualization — you create 10,000
+> elements and throw most away.
+
+---
 
 ## Components
 
-### Table
+### `Table`
 
-The root component that provides context to all child components.
+Root component. Provides virtualization state and span layout to all children.
 
-**Props:**
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `totalData` | `number` | **Yes** | — | Total number of rows in the dataset |
+| `children` | `ReactNode` | **Yes** | — | `Thead` and `Tbody` |
+| `height` | `number` | No | `400` | Viewport height in px. Required for meaningful virtualization. |
+| `rowHeight` | `number` | No | `40` | Height of each row in px. Must match your rendered rows. |
+| `overscan` | `number` | No | `5` | Extra rows rendered above/below the viewport |
+| `containerStyle` | `React.CSSProperties` | No | — | Styles merged onto the scroll container |
+| `containerClassName` | `string` | No | — | Class applied to the scroll container |
+| `getCellSpan` | `(row, col) => { rowSpan?, colSpan? } \| null` | No | — | Resolve spans from data (see [Spanning](#spanning)) |
 
-| Prop                 | Type                  | Required | Default | Description                                   |
-| -------------------- | --------------------- | -------- | ------- | --------------------------------------------- |
-| `totalData`          | `number`              | Yes      | -       | Total number of rows in the dataset           |
-| `height`             | `number`              | No       | `200`   | Height of the table container                 |
-| `rowHeight`          | `number`              | No       | `40`    | Height of each row in pixels                  |
-| `overscan`           | `number`              | No       | `5`     | Number of rows to render outside visible area |
-| `containerStyle`     | `React.CSSProperties` | No       | -       | Custom styles for the table container         |
-| `containerClassName` | `string`              | No       | -       | CSS classname                                 |
-| `children`           | `ReactNode`           | Yes      | -       | Child components (Thead, Tbody)               |
+### `Thead`
 
-### Thead
+Sticky header container. Measures column widths from its `Th` children.
 
-Header container component. Must wrap all `Th` components.
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `headerHeight` | `number` | No | `50` | Header height in px |
+| `style` | `React.CSSProperties` | No | — | Merged onto the header element |
+| `...props` | `HTMLDivElement` | No | — | Standard div attributes (`className`, `onClick`, `data-*`, …) |
 
-**Props:**
+> `colIndex` is assigned to each `Th` automatically — do not pass it yourself.
 
-| Prop           | Type                  | Required | Default | Description                                                                       |
-| -------------- | --------------------- | -------- | ------- | --------------------------------------------------------------------------------- |
-| `headerHeight` | `number`              | No       | `50`    | Height of the header row                                                          |
-| `style`        | `React.CSSProperties` | No       | -       | Custom styles for the header container                                            |
-| `...props`     | `HTMLDivElement`      | No       | -       | All standard HTML div attributes (className, onClick, onMouseOver, data-\*, etc.) |
+### `Th`
 
-**Note:**
+Header cell. Must be inside `Thead`.
 
-- `Thead` automatically collects column widths from `Th` children and updates the table context.
-- `Thead` automatically injects `colIndex` prop to all `Th` children.
-- The `headerHeight` prop is optional and defaults to 50px. Typically you can omit this prop and use the default.
-- All standard HTML div attributes are accepted and will be applied to the header container element.
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `width` | `number` | No | `100` | Width in px (divided across `colSpan`) |
+| `colSpan` | `number` | No | `1` | Number of columns this header spans |
+| `colIndex` | `number` | No | — | **Auto-assigned** by `Thead` |
+| `style` | `React.CSSProperties` | No | — | Merged onto the cell |
+| `...props` | `HTMLDivElement` | No | — | Standard div attributes |
 
-### Th
+### `Tbody`
 
-Header cell component. Must be used inside `Thead`.
+Scrolls the full virtual height. **Renders only the rows you return.**
 
-**Props:**
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode \| (startIndex, endIndex) => ReactNode` | **Yes** | — | Render function (recommended) or a static node list |
+| `style` | `React.CSSProperties` | No | — | Merged onto the body element |
+| `...props` | `HTMLDivElement` | No | — | Standard div attributes |
 
-| Prop       | Type                  | Required | Default | Description                                                                       |
-| ---------- | --------------------- | -------- | ------- | --------------------------------------------------------------------------------- |
-| `width`    | `number`              | No       | `100`   | Width of the column in pixels                                                     |
-| `colIndex` | `number`              | No       | -       | Automatically injected by `Thead`                                                 |
-| `style`    | `React.CSSProperties` | No       | -       | Custom styles for the header cell                                                 |
-| `...props` | `HTMLDivElement`      | No       | -       | All standard HTML div attributes (className, onClick, onMouseOver, data-\*, etc.) |
+When `children` is a **function**, pass `startIndex`/`endIndex` straight to your slice.
+When `children` is a node list, `Tbody` slices it with `React.Children.toArray` — that still
+creates every element up front, so prefer the render function.
 
-**Note:** `colIndex` is automatically injected by `Thead` and should not be manually provided.
+### `Tr`
 
-### Tbody
+A row. Must be inside `Tbody`.
 
-Body container component. Must wrap all `Tr` components.
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `rowIndex` | `number` | **Yes** | — | **Absolute** row index (`startIndex + i`) |
+| `style` | `React.CSSProperties` | No | — | Merged onto the row |
+| `...props` | `HTMLDivElement` | No | — | Standard div attributes |
 
-**Props:**
+> ⚠️ **Breaking change in 2.0:** `rowIndex` is now **required**. It was previously injected via
+> `React.cloneElement`, which defeated memoization. Pass `startIndex + i` from your render function.
+> Rows are positioned at `rowIndex * rowHeight`, so a wrong index draws the row in the wrong place.
 
-| Prop           | Type                  | Required | Default | Description                                                                       |
-| -------------- | --------------------- | -------- | ------- | --------------------------------------------------------------------------------- |
-| `offsetHeight` | `number`              | No       | `45`    | Height offset for calculating total height                                        |
-| `style`        | `React.CSSProperties` | No       | -       | Custom styles for the body container                                              |
-| `...props`     | `HTMLDivElement`      | No       | -       | All standard HTML div attributes (className, onClick, onMouseOver, data-\*, etc.) |
+### `Td`
 
-**Note:**
+A cell. Must be inside `Tr`.
 
-- `Tbody` automatically injects `rowIndex` prop to all `Tr` children. The `rowIndex` will be the absolute index in the data array (accounting for virtualization).
-- `Tbody` automatically calculates `totalHeight` and `totalWidth` from table context.
-- `Tbody` only renders visible rows (plus overscan rows) to optimize performance.
-- The `offsetHeight` prop is optional and used to calculate the total height (defaults to 45px). Typically you can omit this prop and use defaults.
-- All standard HTML div attributes are accepted and will be applied to the body container element.
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `colSpan` | `number` | No | `1` | Columns spanned |
+| `rowSpan` | `number` | No | `1` | Rows spanned |
+| `colIndex` | `number` | No | — | **Auto-assigned** by `Tr` |
+| `style` | `React.CSSProperties` | No | — | Merged onto the cell |
+| `...props` | `HTMLDivElement` | No | — | Standard div attributes |
 
-### Tr
+---
 
-Row component. Must be used inside `Tbody`.
+## Spanning
 
-**Props:**
+Two equivalent ways to declare spans.
 
-| Prop       | Type                  | Required | Default | Description                                                                       |
-| ---------- | --------------------- | -------- | ------- | --------------------------------------------------------------------------------- |
-| `rowIndex` | `number`              | No       | -       | Automatically injected by `Tbody`                                                 |
-| `style`    | `React.CSSProperties` | No       | -       | Custom styles for the row                                                         |
-| `...props` | `HTMLDivElement`      | No       | -       | All standard HTML div attributes (className, onClick, onMouseOver, data-\*, etc.) |
+### 1. Per-cell props
 
-**Note:**
+```tsx
+<Tr rowIndex={0}>
+  <Td>#101</Td>
+  <Td rowSpan={2}>Category A</Td>
+  <Td>Sub-item 1.1</Td>
+  <Td>Details 1.1</Td>
+</Tr>
+<Tr rowIndex={1}>
+  <Td>#102</Td>
+  {/* Do NOT add a placeholder for the spanned column */}
+  <Td>Sub-item 1.2</Td>
+  <Td>Details 1.2</Td>
+</Tr>
+```
 
-- `rowIndex` is automatically injected by `Tbody` and should not be manually provided.
-- `Tr` automatically injects `colIndex` prop to all `Td` children.
-- All standard HTML div attributes are accepted and will be applied to the row element.
+### 2. Data-driven with `getCellSpan`
 
-### Td
+Better when spans live in your data:
 
-Cell component. Must be used inside `Tr`.
+```tsx
+const rows = [
+  [{ text: "#101" }, { text: "Category A", rowSpan: 2 }, { text: "Item 1.1" }, { text: "1.1" }],
+  [{ text: "#102" }, { text: "Item 1.2" }, { text: "1.2" }],
+];
 
-**Props:**
+<Table
+  totalData={rows.length}
+  getCellSpan={(row, col) => {
+    const cell = rows[row]?.[col];
+    return cell ? { rowSpan: cell.rowSpan, colSpan: cell.colSpan } : null;
+  }}
+>
+  {/* ... */}
+</Table>
+```
 
-| Prop       | Type                  | Required | Default | Description                                                                       |
-| ---------- | --------------------- | -------- | ------- | --------------------------------------------------------------------------------- |
-| `colIndex` | `number`              | No       | -       | Automatically injected by `Tr`                                                    |
-| `colSpan`  | `number`              | No       | `1`     | Number of columns the cell should span                                            |
-| `rowSpan`  | `number`              | No       | `1`     | Number of rows the cell should span                                               |
-| `style`    | `React.CSSProperties` | No       | -       | Custom styles for the cell                                                        |
-| `...props` | `HTMLDivElement`      | No       | -       | All standard HTML div attributes (className, onClick, onMouseOver, data-\*, etc.) |
+### Rules
 
-**Note:**
+- **Don't render placeholders.** Cells after a row span are positioned automatically. An extra
+  `<Td>` shifts the rest of the row right.
+- **Spans are clamped to the rendered window.** A `rowSpan` larger than the visible slice is
+  truncated. See [Limitations](#rowspan-and-virtualization).
+- **Invalid values are normalised.** `0`, negative, `NaN`, and `Infinity` become `1`; fractional
+  values are floored.
+- **`colSpan` is clamped to the column count.** A span wider than the table is cut to fit.
 
-- `colIndex` is automatically injected by `Tr` and should not be manually provided.
-- The cell width automatically matches the corresponding `Th` width from the header.
-- All standard HTML div attributes are accepted and will be applied to the cell element.
-
-**Performance Note:** Even with 10,000 rows, only ~15-20 DOM nodes (visible rows + overscan) are rendered at any time. The table maintains smooth scrolling and low memory usage regardless of dataset size.
+---
 
 ## Virtualization
 
-The table automatically handles row virtualization. Only visible rows (plus overscan rows) are rendered in the DOM, making it performant even with thousands of rows.
+`Table` computes the visible range from `scrollTop`, `rowHeight`, `height`, and `overscan`, then
+passes it to `Tbody`'s render function. Only those rows exist in the DOM.
 
-**Important:**
+At `height={400}` and `rowHeight={40}`, roughly **15 rows** are mounted at any moment — whether the
+dataset has 100 rows or 1,000,000.
 
-- Pass `totalData` (the total number of rows) to the `Table` component
-- When mapping over data in `Tbody`, map over the **entire** dataset. The table handles virtualization internally by:
-  1. Calculating which rows are visible based on scroll position
-  2. Rendering spacers above and below visible rows to maintain correct scroll height
-  3. Automatically injecting correct `rowIndex` values to `Tr` components
-  4. Only rendering visible rows in the DOM
+Rows are absolutely positioned (`top: rowIndex * rowHeight`) inside a container sized
+`totalData * rowHeight`, so the scrollbar reflects the full dataset.
+
+### Correct usage
+
+```tsx
+<Tbody>
+  {(startIndex, endIndex) =>
+    data.slice(startIndex, endIndex).map((row, i) => (
+      <Tr key={row.id} rowIndex={startIndex + i}>…</Tr>
+    ))
+  }
+</Tbody>
+```
+
+### Avoid
+
+```tsx
+<Tbody>{data.map((row) => <Tr key={row.id} rowIndex={0}>…</Tr>)}</Tbody>  // ❌ creates every element
+```
+
+Always give rows a stable `key` (your row id). Index keys re-render rows on sort/filter.
+
+---
 
 ## Styling
 
-All components extend standard HTML div attributes and can be styled via:
-
-- Inline `style` prop (available on all components)
-- `containerStyle` prop on `Table` component for container-specific styling
-- Standard HTML attributes (`className`, `onClick`, `onMouseOver`, `data-*` attributes, etc.)
-- CSS targeting the component elements via className
-
-**Note:** Since all components render as `div` elements, you can apply any standard HTML div attributes to them.
-
-## TypeScript Support
-
-Full TypeScript support is included. The `Table` component is generic and accepts a type parameter:
+- Every component renders a `div` and forwards standard div attributes — `className`, `onClick`,
+  `data-*`, `aria-*`, etc.
+- Use `style` on any component, `containerStyle` for the scroll container, and
+  `containerClassName` for a class on it.
+- The header is `position: sticky` and stays visible while scrolling.
+- The table scrolls horizontally when total column width exceeds the container.
 
 ```tsx
-<Table<MyDataType> totalData={myData.length} ...>
+<Table
+  totalData={data.length}
+  containerClassName="my-table"
+  containerStyle={{ border: "none", boxShadow: "0 1px 3px rgba(0,0,0,.1)" }}
+>
 ```
 
-## Component Hierarchy Requirements
+---
 
-- `Th` **must** be used inside `Thead`
-- `Tr` **must** be used inside `Tbody`
-- `Td` **must** be used inside `Tr`
-- `Table` **must** wrap everything
+## Accessibility
 
-Violating these requirements will throw helpful error messages.
+Components render `div`s for layout reasons, so semantic table roles are **not** applied
+automatically. Add ARIA yourself when you need it:
 
-## Notes
+```tsx
+<Table totalData={data.length}>
+  <Thead role="rowgroup">…</Thead>
+  <Tbody role="rowgroup">…</Tbody>
+</Table>
+```
 
-- Column widths are defined declaratively via `Th` components
-- Row heights are consistent (controlled by `rowHeight` prop)
-- The table supports horizontal scrolling when content is wider than container
-- Header is sticky and remains visible while scrolling
-- All components accept standard HTML div attributes for maximum flexibility
-- The `height` prop on `Table` is optional, but recommended for proper virtualization behavior
+Row and cell components accept `role`, `aria-*`, and all other div attributes.
+
+---
+
+## TypeScript
+
+Definitions ship with the package (`dist/index.d.ts`).
+
+```tsx
+import type { TableProps, TableState, CellSpanSource } from "simple-virtual-table-react";
+```
+
+```tsx
+<Table
+  totalData={rows.length}
+  getCellSpan={(row, col): CellSpanSource | null => { … }}
+>
+```
+
+---
+
+## Limitations
+
+### `rowSpan` and virtualization
+
+`rowSpan` is **clamped to the rendered window**. If a cell sets `rowSpan={10}` but only 6 of those
+rows are mounted, it renders as `rowSpan={6}`.
+
+This is deliberate: a span crossing the viewport edge would require measuring unmounted rows, which
+costs an extra layout pass and breaks the constant-time guarantee. Mitigations:
+
+- **Keep spans small** (2–5 rows) relative to your window — the default `overscan` makes this safe.
+- **Increase `overscan`** so the window comfortably exceeds your largest span.
+- **Disable virtualization** for grouped/frozen layouts by passing a small `totalData` and rendering
+  every row; spans then never clamp.
+
+### Other
+
+- **Fixed row height.** `rowHeight` must match your actual rendered row height; variable heights are
+  not supported.
+- **No built-in sorting, filtering, or selection.** Sort/filter your array before slicing.
+
+---
+
+## Component hierarchy
+
+```
+Table
+├── Thead
+│   └── Th
+└── Tbody
+    └── Tr (rowIndex required)
+        └── Td
+```
+
+`Th` outside `Thead`, `Tr` outside `Tbody`, or `Td` outside `Tr` throws a descriptive error.
+
+---
+
+## Migrating from 1.x
+
+| Change | Action |
+| --- | --- |
+| `Tr` requires `rowIndex` | Pass `rowIndex={startIndex + i}` from a `Tbody` render function |
+| `Tbody` accepts a render function | Replace `{data.map(…)}` with `{(s, e) => data.slice(s, e).map(…)}` |
+| `Tbody`'s unused `offsetHeight` prop removed | Delete it — it never had an effect |
+| Default `height` changed `200` → `400` | Pass `height` explicitly if you relied on 200 |
+| SSR now works | No action needed |
+
+---
+
+## License
+
+ISC © SimplyRujal

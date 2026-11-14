@@ -4,3 +4,12 @@ export { default as Td } from "./table/td";
 export { default as Th } from "./table/th";
 export { default as Thead } from "./table/thead";
 export { default as Tr } from "./table/tr";
+
+export type {
+  CellSpanSource,
+  SpanContextValue,
+  TableProps,
+  TableState,
+  TableStore,
+} from "./table/table";
+export type { CellSpan, SpanCell, SpanLayout } from "./table/spans";

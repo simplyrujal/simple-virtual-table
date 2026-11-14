@@ -1,28 +1,42 @@
 <script lang="ts">
   import { getContext, setContext } from "svelte";
-  import { tableContextKey, tbodyContextKey, trContextKey } from "./context";
+  import { tbodyContextKey, trContextKey } from "./context";
+  import { spanAt } from "./spans";
 
-  let { children, rowIndex: propRowIndex, style = "", ...restProps } = $props();
-  let elementRef = $state<HTMLDivElement | null>(null);
+  let {
+    children,
+    rowIndex,
+    style = "",
+    ...restProps
+  }: {
+    children: any;
+    rowIndex: number;
+    style?: string;
+    [key: string]: any;
+  } = $props();
 
-  const tableContext = getContext(tableContextKey) as any;
   const tbodyContext = getContext(tbodyContextKey) as any;
   if (!tbodyContext) {
     throw new Error("Tr component must be used inside Tbody component");
   }
 
-  // svelte-ignore state_referenced_locally
-  const rowIndex = propRowIndex !== undefined ? propRowIndex : tbodyContext.getNextRowIndex();
+  const height = $derived.by(() => {
+    const layout = tbodyContext.spanLayout;
+    let maxSpan = 1;
+    for (const cell of layout.cells) {
+      if (cell.row === rowIndex && cell.rowSpan > maxSpan) maxSpan = cell.rowSpan;
+    }
+    return tbodyContext.rowHeight * maxSpan;
+  });
 
-  const isVisible = $derived(
-    rowIndex >= tableContext.startIndex && rowIndex < tableContext.endIndex
-  );
-
-  let colCounter = $state(0);
+  let cursor = 0;
 
   setContext(trContextKey, {
     get columnCount() {
       return tbodyContext.columnCount;
+    },
+    get prefixWidths() {
+      return tbodyContext.prefixWidths;
     },
     get columnWidths() {
       return tbodyContext.columnWidths;
@@ -30,40 +44,49 @@
     get rowHeight() {
       return tbodyContext.rowHeight;
     },
-    getNextColIndex(colSpan = 1, rowSpan = 1) {
-      // Skip cells that are occupied by rowSpans from above
-      while (tbodyContext.isOccupied(rowIndex, colCounter)) {
-        colCounter++;
+    get rowIndex() {
+      return rowIndex;
+    },
+    get startIndex() {
+      return tbodyContext.startIndex;
+    },
+    get endIndex() {
+      return tbodyContext.endIndex;
+    },
+    isCovered(col: number) {
+      return tbodyContext.isCovered(rowIndex, col);
+    },
+    spanAt(col: number) {
+      return spanAt(tbodyContext.spanLayout, rowIndex, col, tbodyContext.columnCount);
+    },
+    nextColSpan(declared: number) {
+      while (
+        cursor < tbodyContext.columnCount &&
+        tbodyContext.isCovered(rowIndex, cursor)
+      ) {
+        cursor++;
       }
-      
-      const index = colCounter;
-      
-      // Register this cell's span so subsequent rows/cells know about it
-      tbodyContext.registerSpan(rowIndex, index, rowSpan, colSpan);
-      
-      colCounter += colSpan;
-      return index;
+      const col = cursor;
+      cursor = col + declared;
+      return col;
     },
   });
 </script>
 
-{#if isVisible}
-  <!-- svelte-ignore state_referenced_locally -->
-  {(colCounter = 0), ""}
-  <div
-    bind:this={elementRef}
-    style:position="relative"
-    style:display="flex"
-    style:width="100%"
-    style:min-width="{tbodyContext.contentWidth}px"
-    style:height="{tbodyContext.rowHeight}px"
-    style:border-bottom="1px solid #e0e0e0"
-    style:background-color={rowIndex % 2 === 0 ? "#ffffff" : "#fafafa"}
-    style:transition="background-color 0.2s"
-    style:box-sizing="border-box"
-    style={style}
-    {...restProps}
-  >
-    {@render children()}
-  </div>
-{/if}
+<div
+  style:position="absolute"
+  style:left="0"
+  style:right="0"
+  style:top="{rowIndex * tbodyContext.rowHeight}px"
+  style:display="flex"
+  style:width="100%"
+  style:min-width="{tbodyContext.contentWidth}px"
+  style:height="{height}px"
+  style:border-bottom="1px solid #e0e0e0"
+  style:background-color={rowIndex % 2 === 0 ? "#ffffff" : "#fafafa"}
+  style:box-sizing="border-box"
+  style={style}
+  {...restProps}
+>
+  {@render children()}
+</div>

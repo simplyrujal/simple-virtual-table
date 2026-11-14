@@ -204,49 +204,56 @@
       manager: "Carol Davis",
     },
   ];
+
+
+  interface SpanCell {
+    text: string;
+    rowSpan?: number;
+    colSpan?: number;
+    tone?: string;
+  }
+
+  const spanData: { id: number; cells: SpanCell[] }[] = [
+    { id: 101, cells: [ { text: "#101" }, { text: "Category A (rowSpan 2)", rowSpan: 2, tone: "#fff4e6" }, { text: "Sub-item 1.1" }, { text: "Details 1.1" } ] },
+    { id: 102, cells: [ { text: "#102" }, { text: "Sub-item 1.2" }, { text: "Details 1.2" } ] },
+    { id: 103, cells: [ { text: "#103" }, { text: "Featured (colSpan 2)", colSpan: 2, tone: "#f3f0ff" }, { text: "Details 1.3" } ] },
+    { id: 104, cells: [ { text: "#104" }, { text: "Standard" }, { text: "Normal" }, { text: "Regular" } ] },
+    { id: 105, cells: [ { text: "#105" }, { text: "Project Omega (rowSpan 3)", rowSpan: 3, tone: "#ebfbee" }, { text: "Phase 1" }, { text: "Completed" } ] },
+    { id: 106, cells: [ { text: "#106" }, { text: "Phase 2" }, { text: "In Progress" } ] },
+    { id: 107, cells: [ { text: "#107" }, { text: "Phase 3" }, { text: "Planned" } ] },
+    { id: 108, cells: [ { text: "#108" }, { text: "Warning: maintenance scheduled", colSpan: 3, tone: "#fff5f5" } ] },
+  ];
+
 </script>
 
 <main style="padding: 20px;">
   <h1 style="margin-bottom: 20px; color: #213547;">Virtual Table Example</h1>
   <p style="margin-bottom: 20px; color: #666;">
-    Showing {data.length.toLocaleString()} rows with virtual scrolling
+    Showing {data.length.toLocaleString()} rows. Only the visible window is rendered.
   </p>
   <Table totalData={data.length} height={600} rowHeight={45}>
     <Thead>
       <Th width={100}>ID</Th>
-      <Th width={100}>Name</Th>
+      <Th width={200}>Name</Th>
       <Th width={250}>Email</Th>
       <Th width={100}>Age</Th>
-      <Th width={100}>Status</Th>
+      <Th width={120}>Status</Th>
     </Thead>
     <Tbody>
       {#snippet children(startIndex: number, endIndex: number)}
         {#each data.slice(startIndex, endIndex) as row, index (row.id)}
-          {@const status = row.status}
           <Tr rowIndex={startIndex + index}>
-            <Td>
-              <strong>{row.id}</strong>
-            </Td>
-            <Td>
-              <span style="color: #646cff; font-weight: 500;">
-                {row.name}
-              </span>
-            </Td>
+            <Td><strong>{row.id}</strong></Td>
+            <Td><span style="color: #646cff; font-weight: 500;">{row.name}</span></Td>
             <Td>{row.email}</Td>
             <Td>
-              <span style="color: {row.age > 50 ? '#ff6b6b' : '#51cf66'};">
-                {row.age}
-              </span>
+              <span style="color: {row.age > 50 ? '#ff6b6b' : '#51cf66'};">{row.age}</span>
             </Td>
             <Td>
               <span
-                style="padding: 4px 8px; border-radius: 4px; background-color: {colors[
-                  status
-                ]}20; color: {colors[
-                  status
-                ]}; font-size: 12px; font-weight: 500;"
+                style="padding: 4px 8px; border-radius: 4px; background-color: {colors[row.status]}20; color: {colors[row.status]}; font-size: 12px; font-weight: 500;"
               >
-                {status}
+                {row.status}
               </span>
             </Td>
           </Tr>
@@ -280,9 +287,7 @@
             <Td>{row.status}</Td>
             <Td>{row.phone || "-"}</Td>
             <Td>{row.department || "-"}</Td>
-            <Td
-              >{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td
-            >
+            <Td>{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td>
             <Td>{row.location || "-"}</Td>
             <Td>{row.joinDate || "-"}</Td>
             <Td>{row.manager || "-"}</Td>
@@ -292,81 +297,34 @@
     </Tbody>
   </Table>
   <br />
-  <h2 style="margin-bottom: 20px; color: #213547;">Advanced Spanning Example</h2>
-  <div style="margin-bottom: 10px; font-size: 14px; color: #666;">
-    Demonstrating complex grid layouts with column and row spanning.
-  </div>
-  <Table totalData={8} rowHeight={60} height={500}>
+  <h2 style="margin-bottom: 8px; color: #213547;">Row &amp; Column Spanning</h2>
+  <p style="margin-bottom: 10px; font-size: 14px; color: #666;">
+    Spans come from <code>getCellSpan</code> or per-cell props. Cells after a row span are
+    positioned automatically — do not add placeholders.
+  </p>
+  <Table
+    totalData={spanData.length}
+    rowHeight={60}
+    height={500}
+    getCellSpan={(row: number, col: number) => {
+      const cell = spanData[row]?.cells[col];
+      return cell ? { rowSpan: cell.rowSpan, colSpan: cell.colSpan } : null;
+    }}
+  >
     <Thead>
       <Th width={100}>ID</Th>
-      <Th width={300} colSpan={3} style="background-color: #e7f5ff;">
-        Merged Header (Spans 3 Columns)
-      </Th>
+      <Th width={300} colSpan={3}>Merged Header (colSpan 3)</Th>
       <Th width={150}>Actions</Th>
     </Thead>
     <Tbody>
       {#snippet children()}
-        <Tr>
-          <Td>#101</Td>
-          <Td rowSpan={2} style="background-color: #fff4e6; font-weight: bold;">
-            Category A<br />(RowSpan 2)
-          </Td>
-          <Td>Sub-item 1.1</Td>
-          <Td>Details 1.1</Td>
-          <Td><button style="padding: 4px 8px; cursor: pointer;">Edit</button></Td>
-        </Tr>
-        <Tr>
-          <Td>#102</Td>
-          <!-- Col 1 is occupied by Category A, so we skip it automatically -->
-          <Td>Sub-item 1.2</Td>
-          <Td>Details 1.2</Td>
-          <Td><button style="padding: 4px 8px; cursor: pointer;">Edit</button></Td>
-        </Tr>
-        <Tr>
-          <Td>#103</Td>
-          <Td colSpan={2} style="background-color: #f3f0ff; text-align: center;">
-            Featured Item (ColSpan 2)
-          </Td>
-          <Td>Details 1.3</Td>
-          <Td><button style="padding: 4px 8px; cursor: pointer;">Edit</button></Td>
-        </Tr>
-        <Tr>
-          <Td>#104</Td>
-          <Td>Standard</Td>
-          <Td>Normal</Td>
-          <Td>Regular</Td>
-          <Td><button style="padding: 4px 8px; cursor: pointer;">Edit</button></Td>
-        </Tr>
-        <Tr>
-          <Td>#105</Td>
-          <Td rowSpan={3} style="background-color: #ebfbee; vertical-align: top;">
-            Project Omega<br />(RowSpan 3)
-          </Td>
-          <Td>Phase 1</Td>
-          <Td>Completed</Td>
-          <Td><button style="padding: 4px 8px; cursor: pointer;">View</button></Td>
-        </Tr>
-        <Tr>
-          <Td>#106</Td>
-          <!-- Col 1 is occupied by Project Omega -->
-          <Td>Phase 2</Td>
-          <Td>In Progress</Td>
-          <Td><button style="padding: 4px 8px; cursor: pointer;">View</button></Td>
-        </Tr>
-        <Tr>
-          <Td>#107</Td>
-          <!-- Col 1 is occupied by Project Omega -->
-          <Td>Phase 3</Td>
-          <Td>Planned</Td>
-          <Td><button style="padding: 4px 8px; cursor: pointer;">View</button></Td>
-        </Tr>
-        <Tr>
-          <Td>#108</Td>
-          <Td colSpan={3} style="background-color: #fff5f5; color: #fa5252; font-weight: 600;">
-            Warning: System Maintenance Scheduled (ColSpan 3)
-          </Td>
-          <Td><button style="padding: 4px 8px; cursor: pointer;">Dismiss</button></Td>
-        </Tr>
+        {#each spanData as row (row.id)}
+          <Tr rowIndex={row.id - 101}>
+            {#each row.cells as cell, i (i)}
+              <Td style={cell.tone ? `background-color: ${cell.tone};` : ""}>{cell.text}</Td>
+            {/each}
+          </Tr>
+        {/each}
       {/snippet}
     </Tbody>
   </Table>

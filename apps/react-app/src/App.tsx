@@ -204,65 +204,104 @@ const smallData: User[] = [
   },
 ];
 
+interface SpanRow {
+  id: number;
+  cells: { text: string; rowSpan?: number; colSpan?: number; tone?: string }[];
+}
+
+// Row spans are declared in data. rowSpan is clamped to the rendered window,
+// so keep spans small (or disable virtualization) for very long spans.
+const spanData: SpanRow[] = [
+  {
+    id: 101,
+    cells: [
+      { text: "#101" },
+      { text: "Category A (rowSpan 2)", rowSpan: 2, tone: "#fff4e6" },
+      { text: "Sub-item 1.1" },
+      { text: "Details 1.1" },
+    ],
+  },
+  {
+    id: 102,
+    cells: [{ text: "#102" }, { text: "Sub-item 1.2" }, { text: "Details 1.2" }],
+  },
+  {
+    id: 103,
+    cells: [
+      { text: "#103" },
+      { text: "Featured (colSpan 2)", colSpan: 2, tone: "#f3f0ff" },
+      { text: "Details 1.3" },
+    ],
+  },
+  {
+    id: 104,
+    cells: [{ text: "#104" }, { text: "Standard" }, { text: "Normal" }, { text: "Regular" }],
+  },
+  {
+    id: 105,
+    cells: [
+      { text: "#105" },
+      { text: "Project Omega (rowSpan 3)", rowSpan: 3, tone: "#ebfbee" },
+      { text: "Phase 1" },
+      { text: "Completed" },
+    ],
+  },
+  { id: 106, cells: [{ text: "#106" }, { text: "Phase 2" }, { text: "In Progress" }] },
+  { id: 107, cells: [{ text: "#107" }, { text: "Phase 3" }, { text: "Planned" }] },
+  {
+    id: 108,
+    cells: [{ text: "#108" }, { text: "Warning: maintenance scheduled", colSpan: 3, tone: "#fff5f5" }],
+  },
+];
+
+const statusColor = (status: string) => colors[status] ?? "#868e96";
+
 function App() {
   return (
     <div style={{ padding: "20px" }}>
-      <h1 style={{ marginBottom: "20px", color: "#213547" }}>
-        Virtual Table Example
-      </h1>
+      <h1 style={{ marginBottom: "20px", color: "#213547" }}>Virtual Table Example</h1>
       <p style={{ marginBottom: "20px", color: "#666" }}>
-        Showing {data.length.toLocaleString()} rows with virtual scrolling
+        Showing {data.length.toLocaleString()} rows. Only the visible window is rendered.
       </p>
       <Table totalData={data.length} height={600} rowHeight={45}>
         <Thead>
           <Th width={100}>ID</Th>
-          <Th width={100}>Name</Th>
+          <Th width={200}>Name</Th>
           <Th width={250}>Email</Th>
           <Th width={100}>Age</Th>
-          <Th width={100}>Status</Th>
+          <Th width={120}>Status</Th>
         </Thead>
         <Tbody>
-          {data.map((_row: User) => {
-            // Pass rowIndex manually since we're mapping ourselves, not letting Tbody map
-            // Tr will inject colIndex to Td children automatically
-            const status = _row.status;
-            return (
-              <Tr key={_row.id}>
+          {(startIndex: number, endIndex: number) =>
+            data.slice(startIndex, endIndex).map((row, i) => (
+              <Tr key={row.id} rowIndex={startIndex + i}>
                 <Td>
-                  <strong>{_row.id}</strong>
+                  <strong>{row.id}</strong>
                 </Td>
                 <Td>
-                  <span style={{ color: "#646cff", fontWeight: 500 }}>
-                    {_row.name}
-                  </span>
+                  <span style={{ color: "#646cff", fontWeight: 500 }}>{row.name}</span>
                 </Td>
-                <Td>{_row.email}</Td>
+                <Td>{row.email}</Td>
                 <Td>
-                  <span
-                    style={{
-                      color: _row.age > 50 ? "#ff6b6b" : "#51cf66",
-                    }}
-                  >
-                    {_row.age}
-                  </span>
+                  <span style={{ color: row.age > 50 ? "#ff6b6b" : "#51cf66" }}>{row.age}</span>
                 </Td>
                 <Td>
                   <span
                     style={{
                       padding: "4px 8px",
                       borderRadius: "4px",
-                      backgroundColor: colors[status] + "20",
-                      color: colors[status],
+                      backgroundColor: `${statusColor(row.status)}20`,
+                      color: statusColor(row.status),
                       fontSize: "12px",
                       fontWeight: 500,
                     }}
                   >
-                    {status}
+                    {row.status}
                   </span>
                 </Td>
               </Tr>
-            );
-          })}
+            ))
+          }
         </Tbody>
       </Table>
       <br />
@@ -281,148 +320,84 @@ function App() {
           <Th width={180}>Manager</Th>
         </Thead>
         <Tbody>
-          {smallData.map((row) => (
-            <Tr key={row.id}>
-              <Td>{row.id}</Td>
-              <Td>{row.name}</Td>
-              <Td>{row.email}</Td>
-              <Td>{row.age}</Td>
-              <Td>{row.status}</Td>
-              <Td>{row.phone || "-"}</Td>
-              <Td>{row.department || "-"}</Td>
-              <Td>{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td>
-              <Td>{row.location || "-"}</Td>
-              <Td>{row.joinDate || "-"}</Td>
-              <Td>{row.manager || "-"}</Td>
-            </Tr>
-          ))}
+          {(startIndex: number, endIndex: number) =>
+            smallData.slice(startIndex, endIndex).map((row, i) => (
+              <Tr key={row.id} rowIndex={startIndex + i}>
+                <Td>{row.id}</Td>
+                <Td>{row.name}</Td>
+                <Td>{row.email}</Td>
+                <Td>{row.age}</Td>
+                <Td>{row.status}</Td>
+                <Td>{row.phone || "-"}</Td>
+                <Td>{row.department || "-"}</Td>
+                <Td>{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td>
+                <Td>{row.location || "-"}</Td>
+                <Td>{row.joinDate || "-"}</Td>
+                <Td>{row.manager || "-"}</Td>
+              </Tr>
+            ))
+          }
         </Tbody>
       </Table>
       <br />
-      <h2 style={{ marginBottom: "20px", color: "#213547" }}>
-        Advanced Spanning Example
-      </h2>
-      <div style={{ marginBottom: "10px", fontSize: "14px", color: "#666" }}>
-        Demonstrating complex grid layouts with column and row spanning.
-      </div>
-      <Table totalData={8} rowHeight={60} height={500}>
+      <h2 style={{ marginBottom: "8px", color: "#213547" }}>Row &amp; Column Spanning</h2>
+      <p style={{ marginBottom: "10px", fontSize: "14px", color: "#666" }}>
+        Spans come from <code>getCellSpan</code> or per-cell props. Cells after a row span are
+        positioned automatically — do not add placeholders.
+      </p>
+      <Table
+        totalData={spanData.length}
+        rowHeight={60}
+        height={500}
+        getCellSpan={(row, col) => {
+          const cell = spanData[row]?.cells[col];
+          return cell ? { rowSpan: cell.rowSpan, colSpan: cell.colSpan } : null;
+        }}
+      >
         <Thead>
           <Th width={100}>ID</Th>
-          <Th width={300} colSpan={3} style={{ backgroundColor: "#e7f5ff" }}>
-            Merged Header (Spans 3 Columns)
-          </Th>
+          <Th width={300} colSpan={3}>Merged Header (colSpan 3)</Th>
           <Th width={150}>Actions</Th>
         </Thead>
         <Tbody>
-          <Tr>
-            <Td>#101</Td>
-            <Td
-              rowSpan={2}
-              style={{ backgroundColor: "#fff4e6", fontWeight: "bold" }}
-            >
-              Category A<br />
-              (RowSpan 2)
-            </Td>
-            <Td>Sub-item 1.1</Td>
-            <Td>Details 1.1</Td>
-            <Td>
-              <button style={{ padding: "4px 8px", cursor: "pointer" }}>
-                Edit
-              </button>
-            </Td>
+          <Tr rowIndex={0}>
+            {spanData[0].cells.map((c, i) => (
+              <Td key={i} style={c.tone ? { backgroundColor: c.tone } : undefined}>{c.text}</Td>
+            ))}
           </Tr>
-          <Tr>
-            <Td>#102</Td>
-            {/* The first Td here is automatically offset because Category A spans into this row */}
-            <Td>Sub-item 1.2</Td>
-            <Td>Details 1.2</Td>
-            <Td>
-              <button style={{ padding: "4px 8px", cursor: "pointer" }}>
-                Edit
-              </button>
-            </Td>
+          <Tr rowIndex={1}>
+            <Td>{spanData[1].cells[0].text}</Td>
+            <Td>{spanData[1].cells[1].text}</Td>
+            <Td>{spanData[1].cells[2].text}</Td>
           </Tr>
-          <Tr>
-            <Td>#103</Td>
-            <Td
-              colSpan={2}
-              style={{ backgroundColor: "#f3f0ff", textAlign: "center" }}
-            >
-              Featured Item (ColSpan 2)
-            </Td>
-            <Td>Details 1.3</Td>
-            <Td>
-              <button style={{ padding: "4px 8px", cursor: "pointer" }}>
-                Edit
-              </button>
-            </Td>
+          <Tr rowIndex={2}>
+            <Td>{spanData[2].cells[0].text}</Td>
+            <Td>{spanData[2].cells[1].text}</Td>
+            <Td>{spanData[2].cells[2].text}</Td>
           </Tr>
-          <Tr>
-            <Td>#104</Td>
-            <Td>Standard</Td>
-            <Td>Normal</Td>
-            <Td>Regular</Td>
-            <Td>
-              <button style={{ padding: "4px 8px", cursor: "pointer" }}>
-                Edit
-              </button>
-            </Td>
+          <Tr rowIndex={3}>
+            {spanData[3].cells.map((c, i) => (
+              <Td key={i}>{c.text}</Td>
+            ))}
           </Tr>
-          <Tr>
-            <Td>#105</Td>
-            <Td
-              rowSpan={3}
-              style={{ backgroundColor: "#ebfbee", verticalAlign: "top" }}
-            >
-              Project Omega
-              <br />
-              (RowSpan 3)
-            </Td>
-            <Td>Phase 1</Td>
-            <Td>Completed</Td>
-            <Td>
-              <button style={{ padding: "4px 8px", cursor: "pointer" }}>
-                View
-              </button>
-            </Td>
+          <Tr rowIndex={4}>
+            <Td>{spanData[4].cells[0].text}</Td>
+            <Td>{spanData[4].cells[1].text}</Td>
+            <Td>{spanData[4].cells[2].text}</Td>
           </Tr>
-          <Tr>
-            <Td>#106</Td>
-            <Td>Phase 2</Td>
-            <Td>In Progress</Td>
-            <Td>
-              <button style={{ padding: "4px 8px", cursor: "pointer" }}>
-                View
-              </button>
-            </Td>
+          <Tr rowIndex={5}>
+            <Td>{spanData[5].cells[0].text}</Td>
+            <Td>{spanData[5].cells[1].text}</Td>
+            <Td>{spanData[5].cells[2].text}</Td>
           </Tr>
-          <Tr>
-            <Td>#107</Td>
-            <Td>Phase 3</Td>
-            <Td>Planned</Td>
-            <Td>
-              <button style={{ padding: "4px 8px", cursor: "pointer" }}>
-                View
-              </button>
-            </Td>
+          <Tr rowIndex={6}>
+            <Td>{spanData[6].cells[0].text}</Td>
+            <Td>{spanData[6].cells[1].text}</Td>
+            <Td>{spanData[6].cells[2].text}</Td>
           </Tr>
-          <Tr>
-            <Td>#108</Td>
-            <Td
-              colSpan={3}
-              style={{
-                backgroundColor: "#fff5f5",
-                color: "#fa5252",
-                fontWeight: "600",
-              }}
-            >
-              Warning: System Maintenance Scheduled (ColSpan 3)
-            </Td>
-            <Td>
-              <button style={{ padding: "4px 8px", cursor: "pointer" }}>
-                Dismiss
-              </button>
-            </Td>
+          <Tr rowIndex={7}>
+            <Td>{spanData[7].cells[0].text}</Td>
+            <Td colSpan={3}>{spanData[7].cells[1].text}</Td>
           </Tr>
         </Tbody>
       </Table>

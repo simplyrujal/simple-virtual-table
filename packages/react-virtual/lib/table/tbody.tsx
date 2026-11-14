@@ -5,9 +5,8 @@ interface TbodyContextValue {
   contentWidth: number;
   rowHeight: number;
   columnWidths: number[];
+  prefixWidths: number[];
   columnCount: number;
-  // Context exists to ensure Tr is wrapped in Tbody
-  // The rowIndex is injected via props by React.cloneElement
 }
 
 const TbodyContext = createContext<TbodyContextValue | null>(null);
@@ -20,8 +19,19 @@ export const useTbodyContext = (): TbodyContextValue => {
   return context;
 };
 
-interface IProps extends React.HTMLAttributes<HTMLDivElement> {
-  offsetHeight?: number;
+export const buildPrefixWidths = (widths: number[]): number[] => {
+  const prefix = new Array<number>(widths.length + 1);
+  prefix[0] = 0;
+  for (let i = 0; i < widths.length; i++) {
+    prefix[i + 1] = prefix[i] + widths[i];
+  }
+  return prefix;
+};
+
+interface IProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {
+  children?:
+    | React.ReactNode
+    | ((startIndex: number, endIndex: number) => React.ReactNode);
 }
 
 const Tbody = ({ children, style, ...props }: IProps) => {
@@ -33,34 +43,32 @@ const Tbody = ({ children, style, ...props }: IProps) => {
   const columnWidths = useTableStore((s) => s.columnWidths);
   const columnCount = useTableStore((s) => s.columnCount);
 
-  const totalHeight = totalData * rowHeight;
+  const prefixWidths = useMemo(() => buildPrefixWidths(columnWidths), [columnWidths]);
 
   const contextValue: TbodyContextValue = useMemo(
     () => ({
       contentWidth,
       rowHeight,
       columnWidths,
+      prefixWidths,
       columnCount,
     }),
-    [contentWidth, rowHeight, columnWidths, columnCount]
+    [contentWidth, rowHeight, columnWidths, prefixWidths, columnCount]
   );
 
-  const childrenArray = useMemo(
-    () => React.Children.toArray(children),
-    [children]
-  );
-
-  const visibleChildren = useMemo(
-    () => childrenArray.slice(startIndex, endIndex),
-    [childrenArray, startIndex, endIndex]
-  );
+  const rendered =
+    typeof children === "function"
+      ? children(startIndex, endIndex)
+      : React.Children.count(children) > 0
+        ? React.Children.toArray(children).slice(startIndex, endIndex)
+        : children;
 
   return (
-    <TbodyContext value={contextValue}>
+    <TbodyContext.Provider value={contextValue}>
       <div
         style={{
           position: "relative",
-          height: totalHeight,
+          height: totalData * rowHeight,
           width: "100%",
           minWidth: contentWidth,
           boxSizing: "border-box",
@@ -68,25 +76,14 @@ const Tbody = ({ children, style, ...props }: IProps) => {
         }}
         {...props}
       >
-        <div
-          style={{
-            transform: `translateY(${startIndex * rowHeight}px)`,
-            willChange: "transform",
-          }}
-        >
-          {visibleChildren.map((child, index) => {
-            if (React.isValidElement(child)) {
-              // Inject rowIndex as absolute index (startIndex + relative index in visibleChildren)
-              return React.cloneElement(child, {
-                rowIndex: startIndex + index,
-              } as any);
-            }
-            return child;
-          })}
-        </div>
+        <RowIndexProvider value={startIndex}>{rendered}</RowIndexProvider>
       </div>
-    </TbodyContext>
+    </TbodyContext.Provider>
   );
 };
+
+const RowIndexContext = createContext(0);
+export const RowIndexProvider = RowIndexContext.Provider;
+export const useRowIndexBase = (): number => useContext(RowIndexContext);
 
 export default Tbody;

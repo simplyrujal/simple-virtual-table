@@ -4,3 +4,5 @@ export { default as Tbody } from "./table/tbody.svelte";
 export { default as Thead } from "./table/thead.svelte";
 export { default as Td } from "./table/td.svelte";
 export { default as Th } from "./table/th.svelte";
+
+export type { CellSpan, SpanCell, SpanLayout } from "./table/spans";

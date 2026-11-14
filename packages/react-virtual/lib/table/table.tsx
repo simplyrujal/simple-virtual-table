@@ -8,6 +8,11 @@ import React, {
   useRef,
   useSyncExternalStore,
 } from "react";
+import {
+  buildSpanLayout,
+  normalizeSpan,
+  type SpanLayout,
+} from "./spans";
 
 export interface TableState {
   totalData: number;
@@ -33,14 +38,31 @@ export interface TableStore {
   setHeaderHeight: (height: number) => void;
 }
 
+export interface CellSpanSource {
+  rowSpan?: number;
+  colSpan?: number;
+}
+
+export interface SpanContextValue {
+  layout: SpanLayout;
+  columnCount: number;
+  isCovered: (row: number, col: number) => boolean;
+  spanFor: (row: number, col: number) => { rowSpan: number; colSpan: number };
+}
+
 const TableContext = createContext<TableStore | null>(null);
+const SpanContext = createContext<SpanContextValue | null>(null);
 
 export const useTableStore = <T,>(selector: (state: TableState) => T): T => {
   const store = useContext(TableContext);
   if (!store) {
     throw new Error("Table components must be used within a Table provider");
   }
-  return useSyncExternalStore(store.subscribe, () => selector(store.getSnapshot()));
+  return useSyncExternalStore(
+    store.subscribe,
+    () => selector(store.getSnapshot()),
+    () => selector(store.getSnapshot())
+  );
 };
 
 export const useTableActions = (): Pick<
@@ -57,7 +79,36 @@ export const useTableActions = (): Pick<
   };
 };
 
-// Deprecated: Use useTableStore for better performance
+export const useTableSpan = (): SpanContextValue | null =>
+  useContext(SpanContext);
+
+const sameState = (a: TableState, b: TableState): boolean => {
+  const keys = Object.keys(a) as (keyof TableState)[];
+  for (const key of keys) {
+    if (a[key] !== b[key]) return false;
+  }
+  return true;
+};
+
+const calculateIndices = (s: TableState) => {
+  const adjustedScrollTop = Math.max(0, s.scrollTop - s.headerHeight);
+  const visibleStart = Math.floor(adjustedScrollTop / s.rowHeight);
+  const visibleEnd = Math.ceil((adjustedScrollTop + s.height) / s.rowHeight);
+  return {
+    startIndex: Math.max(0, visibleStart - s.overscan),
+    endIndex: Math.min(s.totalData, visibleEnd + s.overscan),
+  };
+};
+
+const DERIVED_KEYS: (keyof TableState)[] = [
+  "scrollTop",
+  "height",
+  "rowHeight",
+  "totalData",
+  "overscan",
+  "headerHeight",
+];
+
 export const useTableContext = (): TableState & {
   setColumnWidths: (widths: number[]) => void;
 } => {
@@ -79,20 +130,20 @@ export interface TableProps {
   overscan?: number;
   children: ReactNode;
   containerClassName?: string;
+  getCellSpan?: (row: number, col: number) => CellSpanSource | null | undefined;
 }
 
 const Table = ({
   totalData,
   rowHeight = 40,
   children,
-  height = 200,
+  height = 400,
   overscan = 5,
   containerStyle,
   containerClassName,
+  getCellSpan,
 }: TableProps) => {
   const scrollElementRef = useRef<HTMLDivElement>(null);
-
-  // Initialize store in a ref to keep it stable
   const storeRef = useRef<TableStore | null>(null);
 
   if (!storeRef.current) {
@@ -112,17 +163,6 @@ const Table = ({
 
     const listeners = new Set<() => void>();
 
-    const calculateIndices = (s: TableState) => {
-      const adjustedScrollTop = Math.max(0, s.scrollTop - s.headerHeight);
-      const visibleStart = Math.floor(adjustedScrollTop / s.rowHeight);
-      const visibleEnd = Math.ceil(
-        (adjustedScrollTop + s.height) / s.rowHeight
-      );
-      const startIndex = Math.max(0, visibleStart - s.overscan);
-      const endIndex = Math.min(s.totalData, visibleEnd + s.overscan);
-      return { startIndex, endIndex };
-    };
-
     const { startIndex, endIndex } = calculateIndices(state);
     state = { ...state, startIndex, endIndex };
 
@@ -136,18 +176,10 @@ const Table = ({
         const nextPartial = typeof patch === "function" ? patch(state) : patch;
         const nextState = { ...state, ...nextPartial };
 
-        // Recalculate derived values if necessary
-        if (
-          nextPartial.scrollTop !== undefined ||
-          nextPartial.height !== undefined ||
-          nextPartial.rowHeight !== undefined ||
-          nextPartial.totalData !== undefined ||
-          nextPartial.overscan !== undefined ||
-          nextPartial.headerHeight !== undefined
-        ) {
-          const { startIndex, endIndex } = calculateIndices(nextState);
-          nextState.startIndex = startIndex;
-          nextState.endIndex = endIndex;
+        if (DERIVED_KEYS.some((key) => nextPartial[key] !== undefined)) {
+          const indices = calculateIndices(nextState);
+          nextState.startIndex = indices.startIndex;
+          nextState.endIndex = indices.endIndex;
         }
 
         if (nextPartial.columnWidths !== undefined) {
@@ -158,10 +190,10 @@ const Table = ({
           nextState.columnCount = nextState.columnWidths.length;
         }
 
-        if (JSON.stringify(state) !== JSON.stringify(nextState)) {
-          state = nextState;
-          listeners.forEach((l) => l());
-        }
+        if (sameState(state, nextState)) return;
+
+        state = nextState;
+        listeners.forEach((l) => l());
       },
       setColumnWidths: (widths) => {
         storeRef.current?.setState({ columnWidths: widths });
@@ -174,7 +206,6 @@ const Table = ({
 
   const store = storeRef.current!;
 
-  // Keep props in sync with store
   useEffect(() => {
     store.setState({ totalData, rowHeight, height, overscan });
   }, [totalData, rowHeight, height, overscan, store]);
@@ -188,25 +219,119 @@ const Table = ({
 
   return (
     <TableContext.Provider value={store}>
-      <div
-        style={{
-          height,
-          width: "fit-content",
-          maxWidth: "100%",
-          overflow: "auto",
-          position: "relative",
-          ...containerStyle,
-          border: "1px solid",
-          borderRadius: "4px",
-        }}
-        {...(containerClassName && { className: containerClassName })}
-        ref={scrollElementRef}
-        onScroll={handleScroll}
+      <TableSpanProvider
+        store={store}
+        getCellSpan={getCellSpan}
+        fallbackColumnCount={countColumns(children)}
       >
-        {children}
-      </div>
+        <div
+          style={{
+            height,
+            width: "fit-content",
+            maxWidth: "100%",
+            overflow: "auto",
+            position: "relative",
+            ...containerStyle,
+            border: "1px solid",
+            borderRadius: "4px",
+          }}
+          {...(containerClassName && { className: containerClassName })}
+          ref={scrollElementRef}
+          onScroll={handleScroll}
+        >
+          {children}
+        </div>
+      </TableSpanProvider>
     </TableContext.Provider>
   );
 };
 
+const countColumns = (children: ReactNode): number => {
+  let total = 0;
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return;
+    const props = child.props as { children?: ReactNode; colSpan?: number };
+    if ((child.type as { displayName?: string })?.displayName === "Thead" && props.children !== undefined) {
+      React.Children.forEach(props.children, (th) => {
+        if (!React.isValidElement(th)) return;
+        total += Math.max(1, Math.floor((th.props as { colSpan?: number }).colSpan ?? 1));
+      });
+      return;
+    }
+    total += countColumns(props.children);
+  });
+  return total;
+};
+
+interface TableSpanProviderProps {
+  store: TableStore;
+  getCellSpan?: (row: number, col: number) => CellSpanSource | null | undefined;
+  fallbackColumnCount: number;
+  children: ReactNode;
+}
+
+const TableSpanProvider = ({
+  store,
+  getCellSpan,
+  fallbackColumnCount,
+  children,
+}: TableSpanProviderProps) => {
+  const startIndex = useSyncExternalStore(
+    store.subscribe,
+    () => store.getSnapshot().startIndex,
+    () => store.getSnapshot().startIndex
+  );
+  const endIndex = useSyncExternalStore(
+    store.subscribe,
+    () => store.getSnapshot().endIndex,
+    () => store.getSnapshot().endIndex
+  );
+  const columnCount = useSyncExternalStore(
+    store.subscribe,
+    () => store.getSnapshot().columnCount,
+    () => store.getSnapshot().columnCount
+  );
+
+  const layout = useMemo<SpanLayout>(() => {
+    const columns = columnCount || fallbackColumnCount;
+    if (!getCellSpan || columns === 0) {
+      return { cells: [], covered: new Set<number>() };
+    }
+    return buildSpanLayout({
+      startIndex,
+      endIndex,
+      columnCount: columns,
+      resolve: (row, col) => {
+        const result = getCellSpan(row, col);
+        if (!result) return null;
+        return {
+          rowSpan: normalizeSpan(result.rowSpan),
+          colSpan: normalizeSpan(result.colSpan),
+        };
+      },
+    });
+  }, [getCellSpan, columnCount, fallbackColumnCount, startIndex, endIndex]);
+
+  const effectiveColumns = columnCount || fallbackColumnCount;
+
+  const value = useMemo<SpanContextValue>(
+    () => ({
+      layout,
+      columnCount: effectiveColumns,
+      isCovered: (row, col) =>
+        layout.covered.has(row * Math.max(1, effectiveColumns) + col),
+      spanFor: (row, col) => {
+        const cell = layout.cells.find((c) => c.row === row && c.col === col);
+        return cell
+          ? { rowSpan: cell.rowSpan || 1, colSpan: cell.colSpan || 1 }
+          : { rowSpan: 1, colSpan: 1 };
+      },
+    }),
+    [layout, effectiveColumns]
+  );
+
+  return <SpanContext.Provider value={value}>{children}</SpanContext.Provider>;
+};
+
+export { normalizeSpan };
 export default Table;

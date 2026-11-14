@@ -1,61 +1,54 @@
 <script lang="ts">
   import { getContext } from "svelte";
-  import { tbodyContextKey, trContextKey } from "./context";
+  import { trContextKey } from "./context";
 
   let {
     children,
-    colIndex: propColIndex,
+    colIndex,
     colSpan = 1,
     rowSpan = 1,
     style = "",
     ...restProps
+  }: {
+    children: any;
+    colIndex?: number;
+    colSpan?: number;
+    rowSpan?: number;
+    style?: string;
+    [key: string]: any;
   } = $props();
-
-  const tbodyContext = getContext(tbodyContextKey) as any;
-  if (!tbodyContext) {
-    throw new Error("<Td> must be used inside <Table>");
-  }
 
   const trContext = getContext(trContextKey) as any;
   if (!trContext) {
     throw new Error("<Td> must be used inside <Tr>");
   }
 
-  // svelte-ignore state_referenced_locally
-  const colIndex =
-    propColIndex !== undefined
-      ? propColIndex
-      : trContext.getNextColIndex(colSpan, rowSpan);
+  // Auto-assigned position is fixed at creation (deterministic per row order);
+  // an explicit colIndex stays reactive.
+  const autoCol = colIndex === undefined ? trContext.nextColSpan(colSpan) : -1;
+  const col = $derived(colIndex !== undefined ? colIndex : autoCol);
+  const resolved = $derived(trContext.spanAt(col));
+  const effectiveRowSpan = $derived(resolved?.rowSpan ?? rowSpan);
+  const effectiveColSpan = $derived(resolved?.colSpan ?? colSpan);
 
-  const effectiveWidth = $derived(
-    trContext.columnWidths && trContext.columnWidths.length > 0
-      ? trContext.columnWidths
-          .slice(colIndex, colIndex + colSpan)
-          .reduce((sum: number, w: number) => sum + w, 0)
-      : 100,
-  );
+  const width = $derived.by(() => {
+    const prefix = trContext.prefixWidths as number[];
+    if (prefix.length <= 1) return 0;
+    const start = Math.min(col, prefix.length - 1);
+    const end = Math.min(col + effectiveColSpan, prefix.length - 1);
+    return prefix[end] - prefix[start];
+  });
 
-  const leftOffset = $derived(
-    trContext.columnWidths && trContext.columnWidths.length > 0
-      ? trContext.columnWidths
-          .slice(0, colIndex)
-          .reduce((sum: number, w: number) => sum + w, 0)
-      : 0,
-  );
-
-  const height = $derived(trContext.rowHeight * rowSpan);
+  const height = $derived(trContext.rowHeight * effectiveRowSpan);
 </script>
 
 <div
-  style:position="absolute"
-  style:left="{leftOffset}px"
-  style:width="{effectiveWidth}px"
+  style:width="{width}px"
   style:height="{height}px"
-  style:min-width="100px"
   style:padding="8px 16px"
   style:font-size="14px"
   style:border-right={trContext.columnCount > 0 &&
-  colIndex + colSpan - 1 < trContext.columnCount - 1
+  col + effectiveColSpan - 1 < trContext.columnCount - 1
     ? "1px solid #e0e0e0"
     : "none"}
   style:display="flex"
@@ -63,12 +56,11 @@
   style:overflow="hidden"
   style:text-overflow="ellipsis"
   style:white-space="nowrap"
-  style:text-wrap="auto"
   style:flex-shrink="0"
   style:flex-grow="0"
   style:box-sizing="border-box"
   style:background-color="inherit"
-  style:z-index={rowSpan > 1 ? 1 : "auto"}
+  style:z-index={effectiveRowSpan > 1 ? 1 : "auto"}
   style={style}
   {...restProps}
 >

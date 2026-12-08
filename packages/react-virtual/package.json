@@ -1,6 +1,6 @@
 {
   "name": "simple-virtual-table-react",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
@@ -33,10 +33,10 @@
     "react": "^19.3.1"
   },
   "devDependencies": {
-    "@types/react": "^19.2.14",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@types/react": "^19.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^6.0.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.2",
     "vite-plugin-dts": "^5.1.2"
   },
   "keywords": [

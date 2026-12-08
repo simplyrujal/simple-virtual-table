@@ -1,6 +1,6 @@
 {
   "name": "simple-virtual-table-svelte",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "module",
   "description": "",
   "main": "./dist/index.cjs",
@@ -48,11 +48,11 @@
     "svelte": "^5.57.3"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@tsconfig/svelte": "^5.0.8",
-    "svelte": "^5.57.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tsconfig/svelte": "^5.0.9",
+    "svelte": "^5.60.2",
     "typescript": "^6.0.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.2",
     "vite-plugin-dts": "^5.1.2"
   },
   "engines": {

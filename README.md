@@ -21,15 +21,14 @@ See each package README for full docs: [React](packages/react-virtual/README.md)
 
 ## Documentation website
 
-**Live site:** [https://simplyrujal.github.io/simplevirtualtable/](https://simplyrujal.github.io/simplevirtualtable/)
+**Live site:** [https://simplyrujal.github.io/simple-virtual-table/](https://simplyrujal.github.io/simple-virtual-table/)
 
 A full documentation site with guides, API reference, and live demos lives in
 [`apps/docs`](apps/docs) and is deployed to GitHub Pages by
 [`.github/workflows/deploy-docs.yml`](.github/workflows/deploy-docs.yml).
 
-The workflow sets the Vite base path from the repository name (and expects the
-repository to be named `simplevirtualtable` to match the URL above). One-time
-setup: enable **Pages → Build and deployment → Source: GitHub Actions** in the
+The workflow sets the Vite base path from the repository name. One-time setup:
+enable **Pages → Build and deployment → Source: GitHub Actions** in the
 repository settings.
 
 ```bash

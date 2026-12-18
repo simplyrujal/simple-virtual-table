@@ -25,7 +25,7 @@ pnpm preview:docs         # preview the production build locally
 ## Build and base path
 
 The Vite `base` is read from the `DOCS_BASE` environment variable and defaults
-to `/simplevirtualtable/` for local builds:
+to `/simple-virtual-table/` for local builds:
 
 ```bash
 DOCS_BASE=/my-repo/ pnpm --filter docs build
@@ -45,10 +45,10 @@ To allow the workflow to publish:
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
 3. Push to `main` (or run **Deploy docs website** from the Actions tab).
 
-With the repository named `simplevirtualtable`, the workflow publishes the site
-at `https://simplyrujal.github.io/simplevirtualtable/`. The base path is derived
-from the repository name, so no config changes are needed if the repository is
-renamed.
+With the repository named `simple-virtual-table`, the workflow publishes the
+site at `https://simplyrujal.github.io/simple-virtual-table/`. The base path is
+derived from the repository name, so no config changes are needed if the
+repository is renamed later.
 
 ## Structure
 

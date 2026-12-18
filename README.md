@@ -19,6 +19,24 @@ npm install simple-virtual-table-svelte
 See each package README for full docs: [React](packages/react-virtual/README.md) ·
 [Svelte](packages/svelte-virtual/README.md).
 
+## Documentation website
+
+**Live site:** [https://simplyrujal.github.io/simplevirtualtable/](https://simplyrujal.github.io/simplevirtualtable/)
+
+A full documentation site with guides, API reference, and live demos lives in
+[`apps/docs`](apps/docs) and is deployed to GitHub Pages by
+[`.github/workflows/deploy-docs.yml`](.github/workflows/deploy-docs.yml).
+
+The workflow sets the Vite base path from the repository name (and expects the
+repository to be named `simplevirtualtable` to match the URL above). One-time
+setup: enable **Pages → Build and deployment → Source: GitHub Actions** in the
+repository settings.
+
+```bash
+pnpm start:docs           # docs dev server
+pnpm build:docs           # production build into apps/docs/dist
+```
+
 ---
 
 ## Structure
@@ -26,6 +44,7 @@ See each package README for full docs: [React](packages/react-virtual/README.md)
 ```
 .
 ├── apps/
+│   ├── docs/                 # Documentation website (Vite + React, GitHub Pages)
 │   ├── react-app/            # React demo (Vite)
 │   └── svelte-app/           # Svelte demo (Vite)
 ├── packages/

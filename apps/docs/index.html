@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Simple Virtual Table — Fast virtualized tables for React &amp; Svelte</title>
+    <meta
+      name="description"
+      content="A declarative, high-performance virtualized table for React 19 and Svelte 5. Row and column spanning, resizable columns, and a constant number of DOM nodes at 100,000+ rows."
+    />
+    <meta name="theme-color" content="#fbfbfd" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Simple Virtual Table" />
+    <meta
+      property="og:description"
+      content="Virtualized tables for React 19 and Svelte 5 with row and column spanning. Fast at 100,000+ rows."
+    />
+    <script>
+      try {
+        const stored = localStorage.getItem("svt-theme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = stored ?? (prefersDark ? "dark" : "light");
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p style="font-family: system-ui, sans-serif; padding: 24px">
+        Simple Virtual Table documentation needs JavaScript to render the live demos.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

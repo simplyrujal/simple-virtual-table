@@ -14,7 +14,7 @@ import { PageHeader } from "../components/page-header";
 import { StatusBadge } from "../components/status-badge";
 import { makeUsers } from "../lib/demo-data";
 
-const REACT_CODE = `<Table totalData={rows.length} height={600} rowHeight={45} resizable>
+const REACT_CODE = `<Table height={600} rowHeight={45} resizable>
   <Thead>
     <Th width={100}>ID</Th>
     <Th width={200} minWidth={120}>Name</Th>
@@ -24,7 +24,7 @@ const REACT_CODE = `<Table totalData={rows.length} height={600} rowHeight={45} r
   <Tbody>{/* ... */}</Tbody>
 </Table>`;
 
-const SVELTE_CODE = `<Table totalData={rows.length} height={600} rowHeight={45} resizable>
+const SVELTE_CODE = `<Table height={600} rowHeight={45} resizable>
   <Thead>
     <Th width={100}>ID</Th>
     <Th width={200} minWidth={120}>Name</Th>
@@ -40,7 +40,7 @@ const ResizableDemo = () => {
   return (
     <DemoFrame title="Resizable columns" description="Drag a header edge, or focus a handle and use ← / →">
       <Preview>
-        <Table totalData={users.length} height={360} rowHeight={44} resizable>
+        <Table height={360} rowHeight={44} resizable>
           <Thead>
             <Th width={80}>ID</Th>
             <Th width={180} minWidth={110}>Name</Th>
@@ -49,21 +49,19 @@ const ResizableDemo = () => {
             <Th width={110}>Status</Th>
             <Th width={130}>Location</Th>
           </Thead>
-          <Tbody>
-            {(startIndex, endIndex) =>
-              users.slice(startIndex, endIndex).map((user, i) => (
-                <Tr key={user.id} rowIndex={startIndex + i}>
-                  <Td>{user.id}</Td>
-                  <Td>{user.name}</Td>
-                  <Td>{user.email}</Td>
-                  <Td>{user.age}</Td>
-                  <Td>
-                    <StatusBadge status={user.status} />
-                  </Td>
-                  <Td>{user.location}</Td>
-                </Tr>
-              ))
-            }
+          <Tbody data={users}>
+            {(user) => (
+              <Tr key={user.id}>
+                <Td>{user.id}</Td>
+                <Td>{user.name}</Td>
+                <Td>{user.email}</Td>
+                <Td>{user.age}</Td>
+                <Td>
+                  <StatusBadge status={user.status} />
+                </Td>
+                <Td>{user.location}</Td>
+              </Tr>
+            )}
           </Tbody>
         </Table>
         <p className="preview-hint">

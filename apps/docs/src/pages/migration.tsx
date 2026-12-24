@@ -11,7 +11,7 @@ const BEFORE_V1 = `// v1 — rowIndex was injected by Tbody
   ))}
 </Tbody>`;
 
-const AFTER_V2 = `// v2 — rowIndex is required and rows render through a window function
+const AFTER_V2 = `// v2.0 — rowIndex is required and rows render through a window function
 <Tbody>
   {(startIndex, endIndex) =>
     rows.slice(startIndex, endIndex).map((row, i) => (
@@ -33,17 +33,47 @@ const SVELTE_V2 = `<!-- Svelte 5 uses a children snippet for the window -->
   {/snippet}
 </Tbody>`;
 
+const REACT_V22 = `// 2.2: pass the list and describe one row
+<Table height={600} rowHeight={45}>
+  <Thead>{/* ... */}</Thead>
+  <Tbody data={rows}>
+    {(row) => (
+      <Tr key={row.id}>
+        <Td>{row.name}</Td>
+      </Tr>
+    )}
+  </Tbody>
+</Table>`;
+
+const SVELTE_V22 = `<Table height={600} rowHeight={45}>
+  <Thead><!-- ... --></Thead>
+  <Tbody data={rows} rowKey={(row) => row.id}>
+    {#snippet children(row)}
+      <Tr>
+        <Td>{row.name}</Td>
+      </Tr>
+    {/snippet}
+  </Tbody>
+</Table>`;
+
 const Migration = () => (
   <>
     <PageHeader
       eyebrow="Reference"
       title="Migrating to v2"
-      lead="Version 2.0 made row positioning explicit so rows can be memoized, added SSR support, and changed a few defaults. Version 2.1 added resizable columns. Here is everything you need to update."
+      lead="Version 2.0 made row positioning explicit so rows can be memoized, added SSR support, and changed a few defaults. Version 2.1 added resizable columns, and version 2.2 made rowIndex and totalData optional. Here is everything you need to update."
     />
 
     <div className="prose">
       <h2>Version history</h2>
       <ul>
+        <li>
+          <strong>2.2.0</strong> — <code>Tbody</code> accepts{" "}
+          <code>data</code>, so <code>totalData</code>, slicing, and{" "}
+          <code>rowIndex</code> are no longer needed. <code>rowSpan</code> and{" "}
+          <code>colSpan</code> work directly on <code>Td</code>. Existing code
+          keeps working.
+        </li>
         <li>
           <strong>2.1.1</strong> — toolchain and dev-dependency updates; no API
           changes.
@@ -58,6 +88,31 @@ const Migration = () => (
           <code>rowIndex</code>; <code>Tbody</code> supports a render function;{" "}
           <code>offsetHeight</code> removed; default <code>height</code>{" "}
           changed; SSR support.
+        </li>
+      </ul>
+
+      <h2>Upgrading to 2.2</h2>
+      <p>
+        Nothing breaks: the v2.0 style shown further down keeps working. To
+        simplify your code, pass your list to <code>Tbody</code> as{" "}
+        <code>data</code> and remove <code>totalData</code>, the{" "}
+        <code>slice</code>, and <code>rowIndex</code>.
+      </p>
+      <CodeBlock code={REACT_V22} filename="2.2 · React" />
+      <CodeBlock code={SVELTE_V22} filename="2.2 · Svelte" />
+      <ul>
+        <li>
+          Set <code>rowSpan</code> and <code>colSpan</code> directly on{" "}
+          <code>Td</code>; most tables no longer need <code>getCellSpan</code>.
+        </li>
+        <li>
+          Svelte components now ship real types, so <code>svelte-check</code>{" "}
+          may report prop mistakes it could not see before.
+        </li>
+        <li>
+          In Svelte, <code>style</code> now overrides the built-in styles, as it
+          already did in React. In both packages, <code>containerStyle</code>{" "}
+          can now change the container's border and radius.
         </li>
       </ul>
 
@@ -158,7 +213,11 @@ const Migration = () => (
         </li>
       </ul>
 
-      <h2>Migration checklist</h2>
+      <h2>Checklist for the 2.0 style</h2>
+      <p>
+        Coming from 1.x? You can skip this and move straight to the 2.2 style
+        above.
+      </p>
       <ul className="check-list">
         <li>
           Add <code>rowIndex=&#123;startIndex + i&#125;</code> to every{" "}

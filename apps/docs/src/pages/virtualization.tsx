@@ -24,25 +24,28 @@ const visibleStart = Math.floor(adjustedScrollTop / rowHeight);
 const visibleEnd = Math.ceil((adjustedScrollTop + height) / rowHeight);
 
 const startIndex = Math.max(0, visibleStart - overscan);
-const endIndex = Math.min(totalData, visibleEnd + overscan);`;
+const endIndex = Math.min(data.length, visibleEnd + overscan);`;
 
-const CORRECT = `<Tbody>
-  {(startIndex, endIndex) =>
-    rows.slice(startIndex, endIndex).map((row, i) => (
-      <Tr key={row.id} rowIndex={startIndex + i}>
-        <Td>{row.name}</Td>
-      </Tr>
-    ))
-  }
-</Tbody>`;
-
-const WRONG = `<Tbody>
-  {rows.map((row, i) => (   // ❌ builds every row on every render
-    <Tr key={row.id} rowIndex={i}>
+const CORRECT = `<Tbody data={rows}>
+  {(row) => (
+    <Tr key={row.id}>
       <Td>{row.name}</Td>
     </Tr>
-  ))}
+  )}
 </Tbody>`;
+
+const MANUAL = `// Only needed if your rows are not in one array
+<Table totalData={totalRows}>
+  <Tbody>
+    {(startIndex, endIndex) =>
+      getRows(startIndex, endIndex).map((row, i) => (
+        <Tr key={row.id} rowIndex={startIndex + i}>
+          <Td>{row.name}</Td>
+        </Tr>
+      ))
+    }
+  </Tbody>
+</Table>`;
 
 const formatNumber = (value: number): string => value.toLocaleString("en-US");
 
@@ -96,7 +99,6 @@ const Playground = () => {
 
       <div className="preview" style={{ marginTop: 14 }}>
         <Table
-          totalData={rows.length}
           height={height}
           rowHeight={rowHeight}
           overscan={overscan}
@@ -107,17 +109,15 @@ const Playground = () => {
             <Th width={130}>Team</Th>
             <Th width={100}>Score</Th>
           </Thead>
-          <Tbody>
-            {(startIndex, endIndex) =>
-              rows.slice(startIndex, endIndex).map((row, i) => (
-                <Tr key={row.id} rowIndex={startIndex + i}>
-                  <Td>{row.id}</Td>
-                  <Td>{row.name}</Td>
-                  <Td>{row.team}</Td>
-                  <Td>{row.score}</Td>
-                </Tr>
-              ))
-            }
+          <Tbody data={rows}>
+            {(row) => (
+              <Tr key={row.id}>
+                <Td>{row.id}</Td>
+                <Td>{row.name}</Td>
+                <Td>{row.team}</Td>
+                <Td>{row.score}</Td>
+              </Tr>
+            )}
           </Tbody>
         </Table>
       </div>
@@ -167,18 +167,16 @@ const Virtualization = () => (
       </p>
       <CodeBlock code={FORMULA} filename="Window calculation" />
       <p>
-        <code>Tbody</code> exposes <code>(startIndex, endIndex)</code> to your
-        render function or Svelte snippet, and you slice the data to that range.
-        Rows are absolutely positioned at{" "}
-        <code>rowIndex * rowHeight</code> inside a container sized{" "}
-        <code>totalData * rowHeight</code>.
+        <code>Tbody</code> calls your row function or Svelte snippet only for the
+        rows in that range, and positions each one by its index in{" "}
+        <code>data</code>.
       </p>
 
       <Callout variant="info">
         <strong>What counts as "mounted"?</strong> With the default{" "}
         <code>height=400</code>, <code>rowHeight=40</code>, and{" "}
         <code>overscan=5</code>, about 15 rows exist in the DOM — whether{" "}
-        <code>totalData</code> is 100 or 1,000,000.
+        the list has 100 rows or 1,000,000.
       </Callout>
     </div>
 
@@ -194,19 +192,20 @@ const Virtualization = () => (
     <div className="prose section">
       <h2>Correct usage</h2>
       <p>
-        The render function is not optional for performance — it is the whole
-        point. Always give rows a stable <code>key</code> (your row id). Index
+        Pass the full list to <code>data</code>; the table does the slicing.
+        Always give rows a stable <code>key</code> (<code>rowKey</code> on{" "}
+        <code>Tbody</code> in Svelte), such as your row id. Index{" "}
         keys force React or Svelte to reuse rows in the wrong order when you
         sort or filter.
       </p>
       <CodeBlock code={CORRECT} filename="Recommended" />
-      <h3>Avoid</h3>
-      <CodeBlock code={WRONG} filename="Defeats virtualization" />
+      <h3>Rendering the range yourself</h3>
+      <CodeBlock code={MANUAL} filename="Manual window" />
 
       <h2>Performance checklist</h2>
       <ul className="check-list">
         <li>
-          <strong>Slice, don't filter.</strong> Keep sorting and filtering
+          <strong>Prepare data first.</strong> Keep sorting and filtering
           outside the render path (for example in <code>useMemo</code> in React
           or <code>$derived</code> in Svelte) before passing rows to the table.
         </li>

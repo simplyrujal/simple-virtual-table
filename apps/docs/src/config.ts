@@ -1,4 +1,4 @@
-export const VERSION = "2.1.1";
+export const VERSION = "2.2.0";
 
 export const REPO_URL = "https://github.com/simplyrujal/simple-virtual-table";
 export const ISSUES_URL = `${REPO_URL}/issues`;

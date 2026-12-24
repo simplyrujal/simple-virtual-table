@@ -35,22 +35,20 @@ const users = Array.from({ length: 10_000 }, (_, i) => ({
 
 export default function App() {
   return (
-    <Table totalData={users.length} height={480} rowHeight={44} resizable>
+    <Table height={480} rowHeight={44} resizable>
       <Thead>
         <Th width={90}>ID</Th>
         <Th width={200}>Name</Th>
         <Th width={280}>Email</Th>
       </Thead>
-      <Tbody>
-        {(startIndex, endIndex) =>
-          users.slice(startIndex, endIndex).map((user, i) => (
-            <Tr key={user.id} rowIndex={startIndex + i}>
-              <Td>{user.id}</Td>
-              <Td>{user.name}</Td>
-              <Td>{user.email}</Td>
-            </Tr>
-          ))
-        }
+      <Tbody data={users}>
+        {(user) => (
+          <Tr key={user.id}>
+            <Td>{user.id}</Td>
+            <Td>{user.name}</Td>
+            <Td>{user.email}</Td>
+          </Tr>
+        )}
       </Tbody>
     </Table>
   );
@@ -66,21 +64,19 @@ const SVELTE_QUICKSTART = `<script lang="ts">
   }));
 </script>
 
-<Table totalData={users.length} height={480} rowHeight={44} resizable>
+<Table height={480} rowHeight={44} resizable>
   <Thead>
     <Th width={90}>ID</Th>
     <Th width={200}>Name</Th>
     <Th width={280}>Email</Th>
   </Thead>
-  <Tbody>
-    {#snippet children(startIndex: number, endIndex: number)}
-      {#each users.slice(startIndex, endIndex) as user, i (user.id)}
-        <Tr rowIndex={startIndex + i}>
-          <Td>{user.id}</Td>
-          <Td>{user.name}</Td>
-          <Td>{user.email}</Td>
-        </Tr>
-      {/each}
+  <Tbody data={users} rowKey={(user) => user.id}>
+    {#snippet children(user)}
+      <Tr>
+        <Td>{user.id}</Td>
+        <Td>{user.name}</Td>
+        <Td>{user.email}</Td>
+      </Tr>
     {/snippet}
   </Tbody>
 </Table>`;
@@ -94,7 +90,7 @@ const FEATURES = [
   {
     icon: GridIcon,
     title: "Row & column spanning",
-    body: "Merge cells with colSpan / rowSpan props or a single getCellSpan(row, col) resolver. Covered cells are skipped automatically.",
+    body: "Put colSpan or rowSpan on a cell, just like HTML. Covered cells are skipped automatically.",
   },
   {
     icon: ResizeIcon,
@@ -124,12 +120,12 @@ const STEPS = [
     body: "It reads scrollTop and computes the visible row range from height, rowHeight and overscan.",
   },
   {
-    title: "Tbody exposes the range",
-    body: "Your render function or Svelte snippet receives (startIndex, endIndex) and slices the dataset.",
+    title: "Tbody renders the visible rows",
+    body: "You pass your list as data and describe one row. Tbody calls it only for rows in range.",
   },
   {
     title: "Rows are positioned absolutely",
-    body: "Each Tr sits at rowIndex * rowHeight inside a body sized to totalData * rowHeight, so the scrollbar reflects the full dataset.",
+    body: "Each row is placed by its index inside a body as tall as the full dataset, so the scrollbar behaves naturally.",
   },
   {
     title: "Spans resolve once per window",
@@ -143,7 +139,7 @@ const HomeDemo = () => {
   return (
     <DemoFrame title="10,000 rows" description="Scroll, then drag a column edge to resize">
       <Preview>
-        <Table totalData={users.length} height={330} rowHeight={44} resizable>
+        <Table height={330} rowHeight={44} resizable>
           <Thead>
             <Th width={80}>ID</Th>
             <Th width={190}>Name</Th>
@@ -151,20 +147,18 @@ const HomeDemo = () => {
             <Th width={80}>Age</Th>
             <Th width={120}>Status</Th>
           </Thead>
-          <Tbody>
-            {(startIndex, endIndex) =>
-              users.slice(startIndex, endIndex).map((user, i) => (
-                <Tr key={user.id} rowIndex={startIndex + i}>
-                  <Td>{user.id}</Td>
-                  <Td>{user.name}</Td>
-                  <Td>{user.email}</Td>
-                  <Td>{user.age}</Td>
-                  <Td>
-                    <StatusBadge status={user.status} />
-                  </Td>
-                </Tr>
-              ))
-            }
+          <Tbody data={users}>
+            {(user) => (
+              <Tr key={user.id}>
+                <Td>{user.id}</Td>
+                <Td>{user.name}</Td>
+                <Td>{user.email}</Td>
+                <Td>{user.age}</Td>
+                <Td>
+                  <StatusBadge status={user.status} />
+                </Td>
+              </Tr>
+            )}
           </Tbody>
         </Table>
         <p className="preview-hint">
@@ -182,7 +176,7 @@ const Home = () => (
     <section className="hero">
       <span className="badge">
         <BoltIcon width={13} height={13} />
-        React 19 &amp; Svelte 5 · v2.1.1
+        React 19 &amp; Svelte 5 · v2.2.0
       </span>
       <h1>
         Virtual tables that stay{" "}

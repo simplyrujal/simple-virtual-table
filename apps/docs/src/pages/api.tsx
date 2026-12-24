@@ -19,8 +19,7 @@ const TABLE_PROPS: PropRow[] = [
   {
     name: "totalData",
     type: "number",
-    required: true,
-    description: "Total number of rows in the dataset. Used for the scroll height and the upper bound of the rendered window.",
+    description: "Total number of rows. Only needed when Tbody is not given data and you render the range yourself.",
   },
   {
     name: "children",
@@ -55,12 +54,12 @@ const TABLE_PROPS: PropRow[] = [
   {
     name: "getCellSpan",
     type: "(row: number, col: number) => CellSpanSource | null | undefined",
-    description: "Resolve colSpan / rowSpan from data for each visible cell. Spans are clamped to the rendered window and column count.",
+    description: "Advanced: compute spans by grid position instead of setting rowSpan / colSpan on Td. Spans are clamped to the rendered window and column count.",
   },
   {
     name: "containerStyle",
     type: "Omit<CSSProperties, \"width\" | \"height\" | \"position\" | \"overflow\">",
-    description: "Inline styles merged onto the scroll container. Width, height, position, and overflow are managed by Table; border and borderRadius are applied after containerStyle.",
+    description: "Inline styles merged onto the scroll container. Width, height, position, and overflow are managed by Table.",
   },
   {
     name: "containerClassName",
@@ -131,15 +130,25 @@ const TH_PROPS: PropRow[] = [
 
 const TBODY_PROPS: PropRow[] = [
   {
+    name: "data",
+    type: "readonly T[]",
+    description: "Your rows. Tbody renders only the visible ones and positions them for you.",
+  },
+  {
     name: "children",
-    type: "(startIndex: number, endIndex: number) => ReactNode / snippet",
+    type: "(row: T, index: number) => ReactNode / snippet",
     required: true,
-    description: "Render function or snippet receiving the visible row range. Slice your data to [startIndex, endIndex) and return the rows. A static child list is also accepted but creates every element up front.",
+    description: "Renders one row. Without data, it receives (startIndex, endIndex) instead and must return those rows with rowIndex set. React also accepts a static list of Tr elements.",
+  },
+  {
+    name: "rowKey",
+    type: "(row: T, index: number) => unknown",
+    description: "Svelte only. Stable identity for each row; defaults to the index. In React, set key on Tr instead.",
   },
   {
     name: "style",
     type: "CSSProperties / string",
-    description: "Merged onto the body container, which is sized to totalData * rowHeight and given min-width contentWidth.",
+    description: "Merged onto the body container, which is sized to the full dataset and given min-width contentWidth.",
   },
   {
     name: "...props",
@@ -152,8 +161,7 @@ const TR_PROPS: PropRow[] = [
   {
     name: "rowIndex",
     type: "number",
-    required: true,
-    description: "Absolute row index in the dataset (startIndex + i). Positions the row at rowIndex * rowHeight. Required since v2.0.",
+    description: "Set automatically when Tbody has data. Pass the absolute index (startIndex + i) only when you render the range yourself.",
   },
   {
     name: "style",
@@ -172,13 +180,13 @@ const TD_PROPS: PropRow[] = [
     name: "colSpan",
     type: "number",
     defaultValue: "1",
-    description: "Number of columns this cell spans. Clamped to the column count. Header props or getCellSpan take precedence when both are set.",
+    description: "Number of columns this cell spans. Clamped to the column count.",
   },
   {
     name: "rowSpan",
     type: "number",
     defaultValue: "1",
-    description: "Number of rows this cell spans. Clamped to the rendered window.",
+    description: "Number of rows this cell spans. Leave out the cells it covers in the rows below. Keep overscan at least as large as your tallest span.",
   },
   {
     name: "colIndex",
@@ -196,8 +204,7 @@ const SVELTE_TABLE_PROPS: PropRow[] = [
   {
     name: "totalData",
     type: "number",
-    required: true,
-    description: "Total number of rows.",
+    description: "Total number of rows. Only needed when Tbody is not given data.",
   },
   {
     name: "children",
@@ -266,17 +273,7 @@ interface TableState {
   endIndex: number;
   columnCount: number;
   resizable: boolean;
-}
-
-interface TableStore {
-  subscribe: (listener: () => void) => () => void;
-  getSnapshot: () => TableState;
-  setState: (
-    patch: Partial<TableState> | ((state: TableState) => Partial<TableState>)
-  ) => void;
-  setColumnWidths: (widths: number[]) => void;
-  setColumnWidth: (index: number, width: number) => void;
-  setHeaderHeight: (height: number) => void;
+  rowSpans: SpanCell[];
 }
 
 interface SpanContextValue {
@@ -306,7 +303,7 @@ const HIERARCHY = `Table
 ├── Thead
 │   └── Th
 └── Tbody
-    └── Tr (rowIndex required)
+    └── Tr
         └── Td`;
 
 const jumpTo = (id: string): void => {
@@ -425,13 +422,14 @@ const Api = () => (
               <td>Tbody</td>
               <td>
                 <code>children</code> is a snippet called with{" "}
-                <code>(startIndex, endIndex)</code>; <code>style</code> is a string.
+                <code>(row, index)</code>; <code>rowKey</code> sets row identity;{" "}
+                <code>style</code> is a string.
               </td>
             </tr>
             <tr>
               <td>Tr</td>
               <td>
-                <code>rowIndex</code> required; <code>style</code> is a string.
+                <code>style</code> is a string; no <code>key</code> needed.
               </td>
             </tr>
             <tr>

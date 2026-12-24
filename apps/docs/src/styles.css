@@ -808,8 +808,13 @@ td code {
   scrollbar-width: thin;
 }
 
-.code code {
+.code pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
   font-family: var(--font-mono);
+  font-size: inherit;
   white-space: pre;
 }
 

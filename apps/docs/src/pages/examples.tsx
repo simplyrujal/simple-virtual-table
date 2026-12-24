@@ -48,19 +48,16 @@ const SORT_CODE = `const filtered = useMemo(() => {
     .sort((a, b) => compare(a[sortKey], b[sortKey]) * (sortDir === "asc" ? 1 : -1));
 }, [query, status, sortKey, sortDir]);
 
-<Table totalData={filtered.length} height={420} rowHeight={40}>
+<Table height={420} rowHeight={40}>
   {/* Thead ... */}
-  <Tbody>
-    {(startIndex, endIndex) =>
-      filtered.slice(startIndex, endIndex).map((user, i) => (
-        <Tr key={user.id} rowIndex={startIndex + i}>...</Tr>
-      ))
-    }
+  <Tbody data={filtered}>
+    {(user) => (
+      <Tr key={user.id}>...</Tr>
+    )}
   </Tbody>
 </Table>`;
 
 const THEME_CODE = `<Table
-  totalData={rows.length}
   height={300}
   containerStyle={{ backgroundColor: "#0e1017", color: "#2a2f3c" }}
 >
@@ -74,22 +71,19 @@ const THEME_CODE = `<Table
     <Th width={70} style={{ borderRightColor: "#2a2f3c" }}>ID</Th>
     <Th width={200} style={{ borderRightColor: "#2a2f3c" }}>Name</Th>
   </Thead>
-  <Tbody>
-    {(startIndex, endIndex) =>
-      rows.slice(startIndex, endIndex).map((row, i) => (
-        <Tr
-          key={row.id}
-          rowIndex={startIndex + i}
-          style={{
-            backgroundColor: row.id % 2 ? "#0e1017" : "#12151e",
-            borderBottom: "1px solid #1d212b",
-          }}
-        >
-          <Td style={{ color: "#b6bccd", borderRightColor: "#222736" }}>{row.id}</Td>
-          <Td style={{ color: "#b6bccd" }}>{row.name}</Td>
-        </Tr>
-      ))
-    }
+  <Tbody data={rows}>
+    {(row) => (
+      <Tr
+        key={row.id}
+        style={{
+          backgroundColor: row.id % 2 ? "#0e1017" : "#12151e",
+          borderBottom: "1px solid #1d212b",
+        }}
+      >
+        <Td style={{ color: "#b6bccd", borderRightColor: "#222736" }}>{row.id}</Td>
+        <Td style={{ color: "#b6bccd" }}>{row.name}</Td>
+      </Tr>
+    )}
   </Tbody>
 </Table>`;
 
@@ -173,7 +167,7 @@ const SortFilterDemo = () => {
       </div>
 
       <div className="preview" style={{ marginTop: 14 }}>
-        <Table key={`${query}|${status}`} totalData={rows.length} height={420} rowHeight={40} resizable>
+        <Table key={`${query}|${status}`} height={420} rowHeight={40} resizable>
           <Thead>
             {COLUMNS.map((column) => (
               <Th
@@ -199,23 +193,21 @@ const SortFilterDemo = () => {
               </Th>
             ))}
           </Thead>
-          <Tbody>
-            {(startIndex, endIndex) =>
-              rows.slice(startIndex, endIndex).map((user, i) => (
-                <Tr key={user.id} rowIndex={startIndex + i}>
-                  <Td>{user.id}</Td>
-                  <Td>{user.name}</Td>
-                  <Td>{user.email}</Td>
-                  <Td>{user.department}</Td>
-                  <Td>{user.age}</Td>
-                  <Td>{"$" + user.salary.toLocaleString("en-US")}</Td>
-                  <Td>
-                    <StatusBadge status={user.status} />
-                  </Td>
-                  <Td>{user.joined}</Td>
-                </Tr>
-              ))
-            }
+          <Tbody data={rows}>
+            {(user) => (
+              <Tr key={user.id}>
+                <Td>{user.id}</Td>
+                <Td>{user.name}</Td>
+                <Td>{user.email}</Td>
+                <Td>{user.department}</Td>
+                <Td>{user.age}</Td>
+                <Td>{"$" + user.salary.toLocaleString("en-US")}</Td>
+                <Td>
+                  <StatusBadge status={user.status} />
+                </Td>
+                <Td>{user.joined}</Td>
+              </Tr>
+            )}
           </Tbody>
         </Table>
       </div>
@@ -234,7 +226,6 @@ const DarkDemo = () => {
     <DemoFrame title="Dark theme" description="Every component accepts style overrides">
       <div className="preview-dark">
         <Table
-          totalData={users.length}
           height={300}
           rowHeight={42}
           containerStyle={{ backgroundColor: "#0e1017", color: "#2a2f3c" }}
@@ -251,26 +242,23 @@ const DarkDemo = () => {
             <Th width={220} style={{ borderRightColor: "#2a2f3c" }}>Department</Th>
             <Th width={120}>Status</Th>
           </Thead>
-          <Tbody>
-            {(startIndex, endIndex) =>
-              users.slice(startIndex, endIndex).map((user, i) => (
-                <Tr
-                  key={user.id}
-                  rowIndex={startIndex + i}
-                  style={{
-                    backgroundColor: user.id % 2 ? "#0e1017" : "#12151e",
-                    borderBottom: "1px solid #1d212b",
-                  }}
-                >
-                  <Td style={{ color: "#b6bccd", borderRightColor: "#222736" }}>{user.id}</Td>
-                  <Td style={{ color: "#e6e8f0", borderRightColor: "#222736" }}>{user.name}</Td>
-                  <Td style={{ color: "#b6bccd", borderRightColor: "#222736" }}>{user.department}</Td>
-                  <Td style={{ color: "#b6bccd" }}>
-                    <StatusBadge status={user.status} />
-                  </Td>
-                </Tr>
-              ))
-            }
+          <Tbody data={users}>
+            {(user) => (
+              <Tr
+                key={user.id}
+                style={{
+                  backgroundColor: user.id % 2 ? "#0e1017" : "#12151e",
+                  borderBottom: "1px solid #1d212b",
+                }}
+              >
+                <Td style={{ color: "#b6bccd", borderRightColor: "#222736" }}>{user.id}</Td>
+                <Td style={{ color: "#e6e8f0", borderRightColor: "#222736" }}>{user.name}</Td>
+                <Td style={{ color: "#b6bccd", borderRightColor: "#222736" }}>{user.department}</Td>
+                <Td style={{ color: "#b6bccd" }}>
+                  <StatusBadge status={user.status} />
+                </Td>
+              </Tr>
+            )}
           </Tbody>
         </Table>
       </div>

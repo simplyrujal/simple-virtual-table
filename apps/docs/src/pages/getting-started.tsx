@@ -20,22 +20,20 @@ const users: User[] = Array.from({ length: 10_000 }, (_, i) => ({
 
 export default function App() {
   return (
-    <Table totalData={users.length} height={600} rowHeight={45}>
+    <Table height={600} rowHeight={45}>
       <Thead>
         <Th width={100}>ID</Th>
         <Th width={200}>Name</Th>
         <Th width={280}>Email</Th>
       </Thead>
-      <Tbody>
-        {(startIndex, endIndex) =>
-          users.slice(startIndex, endIndex).map((user, i) => (
-            <Tr key={user.id} rowIndex={startIndex + i}>
-              <Td>{user.id}</Td>
-              <Td>{user.name}</Td>
-              <Td>{user.email}</Td>
-            </Tr>
-          ))
-        }
+      <Tbody data={users}>
+        {(user) => (
+          <Tr key={user.id}>
+            <Td>{user.id}</Td>
+            <Td>{user.name}</Td>
+            <Td>{user.email}</Td>
+          </Tr>
+        )}
       </Tbody>
     </Table>
   );
@@ -57,44 +55,22 @@ const QUICKSTART_SVELTE = `<script lang="ts">
   }));
 </script>
 
-<Table totalData={users.length} height={600} rowHeight={45}>
+<Table height={600} rowHeight={45}>
   <Thead>
     <Th width={100}>ID</Th>
     <Th width={200}>Name</Th>
     <Th width={280}>Email</Th>
   </Thead>
-  <Tbody>
-    {#snippet children(startIndex: number, endIndex: number)}
-      {#each users.slice(startIndex, endIndex) as user, i (user.id)}
-        <Tr rowIndex={startIndex + i}>
-          <Td>{user.id}</Td>
-          <Td>{user.name}</Td>
-          <Td>{user.email}</Td>
-        </Tr>
-      {/each}
+  <Tbody data={users} rowKey={(user) => user.id}>
+    {#snippet children(user)}
+      <Tr>
+        <Td>{user.id}</Td>
+        <Td>{user.name}</Td>
+        <Td>{user.email}</Td>
+      </Tr>
     {/snippet}
   </Tbody>
 </Table>`;
-
-const AVOID = `// ❌ Creates all 10,000 elements and throws most away
-<Tbody>
-  {users.map((user, i) => (
-    <Tr key={user.id} rowIndex={i}>
-      <Td>{user.name}</Td>
-    </Tr>
-  ))}
-</Tbody>
-
-// ✅ Creates only the rows in the visible window
-<Tbody>
-  {(startIndex, endIndex) =>
-    users.slice(startIndex, endIndex).map((user, i) => (
-      <Tr key={user.id} rowIndex={startIndex + i}>
-        <Td>{user.name}</Td>
-      </Tr>
-    ))
-  }
-</Tbody>`;
 
 const TYPES = `import type {
   CellSpan,
@@ -157,8 +133,8 @@ const GettingStarted = () => (
       <h2>Quick start</h2>
       <p>
         Render a <code>Table</code> with a sticky <code>Thead</code> and a{" "}
-        <code>Tbody</code>. The body receives the visible row range and you
-        return only those rows.
+        <code>Tbody</code>. Give <code>Tbody</code> your list and describe one
+        row; only the visible rows are rendered.
       </p>
       <CodeTabs
         tabs={[
@@ -167,16 +143,12 @@ const GettingStarted = () => (
         ]}
       />
 
-      <Callout variant="warn">
-        <strong>Render a window, not the whole dataset.</strong>{" "}
-        <code>Tbody</code> takes a render function (React) or a{" "}
-        <code>children</code> snippet (Svelte) that receives{" "}
-        <code>(startIndex, endIndex)</code>. Slice your array to that range. If
-        you map over all 10,000 rows, you create 10,000 elements and throw most
-        of them away — that defeats virtualization.
+      <Callout variant="tip">
+        <strong>Give rows a stable key.</strong> Use <code>key</code> on{" "}
+        <code>Tr</code> in React, or <code>rowKey</code> on <code>Tbody</code> in
+        Svelte, so rows keep their state when you sort or filter. The row index
+        is available as an optional second argument.
       </Callout>
-
-      <CodeBlock code={AVOID} filename="Tbody usage" />
 
       <h2>How the pieces fit</h2>
       <ul>
@@ -188,13 +160,12 @@ const GettingStarted = () => (
           its <code>Th</code> children.
         </li>
         <li>
-          <code>Tbody</code> sizes itself to <code>totalData * rowHeight</code>{" "}
-          and passes the visible range to its children.
+          <code>Tbody</code> takes your <code>data</code> and renders only the
+          visible rows.
         </li>
         <li>
-          <code>Tr</code> is absolutely positioned at{" "}
-          <code>rowIndex * rowHeight</code>, so you must pass the absolute{" "}
-          <code>rowIndex</code> (<code>startIndex + i</code>).
+          <code>Tr</code> is positioned automatically from its place in{" "}
+          <code>data</code>.
         </li>
         <li>
           <code>Td</code> reads its column width from the header and can span
@@ -236,8 +207,7 @@ pnpm build              # packages + apps + docs`}
         to <code>packages/react-virtual/dist</code>, so run{" "}
         <code>pnpm build:react</code> after changing the library (or use{" "}
         <code>pnpm --filter simple-virtual-table-react build:watch</code>).
-        Svelte resolves to source for the demo, but its types come from{" "}
-        <code>dist</code>, so rebuild after changing public types.
+        Svelte resolves to source, for both code and types.
       </Callout>
 
       <h2>Next steps</h2>

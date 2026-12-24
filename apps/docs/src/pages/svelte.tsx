@@ -19,21 +19,19 @@ const QUICKSTART = `<script lang="ts">
   }));
 </script>
 
-<Table totalData={users.length} height={600} rowHeight={45} resizable>
+<Table height={600} rowHeight={45} resizable>
   <Thead>
     <Th width={100}>ID</Th>
     <Th width={200}>Name</Th>
     <Th width={280}>Email</Th>
   </Thead>
-  <Tbody>
-    {#snippet children(startIndex: number, endIndex: number)}
-      {#each users.slice(startIndex, endIndex) as user, i (user.id)}
-        <Tr rowIndex={startIndex + i}>
-          <Td>{user.id}</Td>
-          <Td>{user.name}</Td>
-          <Td>{user.email}</Td>
-        </Tr>
-      {/each}
+  <Tbody data={users} rowKey={(user) => user.id}>
+    {#snippet children(user)}
+      <Tr>
+        <Td>{user.id}</Td>
+        <Td>{user.name}</Td>
+        <Td>{user.email}</Td>
+      </Tr>
     {/snippet}
   </Tbody>
 </Table>`;
@@ -47,26 +45,16 @@ const SPANNING = `<script lang="ts">
   ];
 </script>
 
-<Table
-  totalData={rows.length}
-  rowHeight={56}
-  height={420}
-  getCellSpan={(row, col) => {
-    const cell = rows[row]?.cells[col];
-    return cell ? { rowSpan: cell.rowSpan, colSpan: cell.colSpan } : null;
-  }}
->
+<Table rowHeight={56} height={420}>
   <Thead>
     <Th width={90}>ID</Th>
     <Th width={300} colSpan={2}>Details</Th>
   </Thead>
-  <Tbody>
-    {#snippet children(startIndex: number, endIndex: number)}
-      {#each rows.slice(startIndex, endIndex) as row, i (row.id)}
-        <Tr rowIndex={startIndex + i}>
-          {#each row.cells as cell, index (index)}
-            <Td>{cell.text}</Td>
-          {/each}
+  <Tbody data={rows} rowKey={(row) => row.id}>
+    {#snippet children(row)}
+      <Tr>
+        {#each row.cells as cell, index (index)}
+          <Td rowSpan={cell.rowSpan} colSpan={cell.colSpan}>{cell.text}</Td>
         </Tr>
       {/each}
     {/snippet}
@@ -74,7 +62,6 @@ const SPANNING = `<script lang="ts">
 </Table>`;
 
 const STYLES = `<Table
-  totalData={rows.length}
   height={400}
   containerClassName="my-table"
   containerStyle={{ "background-color": "#0e1017", color: "#2a2f3c" }}
@@ -83,14 +70,12 @@ const STYLES = `<Table
     <Th width={120} style="border-right-color: #2a2f3c;">ID</Th>
     <Th width={220} style="border-right-color: #2a2f3c;">Name</Th>
   </Thead>
-  <Tbody>
-    {#snippet children(startIndex: number, endIndex: number)}
-      {#each rows.slice(startIndex, endIndex) as row, i (row.id)}
-        <Tr rowIndex={startIndex + i} style="background-color: #12151e; border-bottom: 1px solid #1d212b;">
-          <Td style="color: #b6bccd; border-right-color: #222736;">{row.id}</Td>
-          <Td style="color: #b6bccd;">{row.name}</Td>
-        </Tr>
-      {/each}
+  <Tbody data={rows} rowKey={(row) => row.id}>
+    {#snippet children(row)}
+      <Tr style="background-color: #12151e; border-bottom: 1px solid #1d212b;">
+        <Td style="color: #b6bccd; border-right-color: #222736;">{row.id}</Td>
+        <Td style="color: #b6bccd;">{row.name}</Td>
+      </Tr>
     {/snippet}
   </Tbody>
 </Table>`;
@@ -120,9 +105,9 @@ const Svelte = () => (
         <strong>
           <code>Tbody</code> takes a <code>children</code> snippet.
         </strong>{" "}
-        The snippet is called with <code>(startIndex, endIndex)</code>. Slice{" "}
-        your array to that range inside the snippet — never render the whole
-        dataset.
+        With <code>data</code>, the snippet is called once per visible row as{" "}
+        <code>(row, index)</code>. Add <code>rowKey</code> so rows keep their
+        identity when you sort or filter.
       </Callout>
 
       <h2>Spanning</h2>
@@ -157,9 +142,9 @@ const Svelte = () => (
         </thead>
         <tbody>
           <tr>
-            <td>Window API</td>
-            <td><code>Tbody</code> children render function <code>(start, end) =&gt; …</code></td>
-            <td><code>{`{#snippet children(startIndex, endIndex)}`}</code></td>
+            <td>Rows</td>
+            <td><code>data</code> plus a function <code>(row, index) =&gt; …</code></td>
+            <td><code>data</code> plus <code>{`{#snippet children(row, index)}`}</code></td>
           </tr>
           <tr>
             <td>Props</td>
@@ -179,7 +164,7 @@ const Svelte = () => (
           <tr>
             <td>Column widths</td>
             <td><code>Th</code> children read by <code>Thead</code> at layout time</td>
-            <td><code>Th</code> registers on mount; <code>Thead</code> commits on mount</td>
+            <td><code>Th</code> registers with <code>Thead</code>; later changes apply live</td>
           </tr>
           <tr>
             <td>Reactivity</td>
@@ -187,9 +172,9 @@ const Svelte = () => (
             <td><code>$state</code> + <code>$derived</code></td>
           </tr>
           <tr>
-            <td>Row props</td>
-            <td><code>rowIndex</code> required</td>
-            <td><code>rowIndex</code> required</td>
+            <td>Row identity</td>
+            <td><code>key</code> on <code>Tr</code></td>
+            <td><code>rowKey</code> on <code>Tbody</code></td>
           </tr>
           <tr>
             <td>Resizable columns</td>
@@ -209,18 +194,18 @@ const Svelte = () => (
       <h2>Reactivity notes</h2>
       <ul>
         <li>
-          <code>Table</code> derives <code>startIndex</code> and{" "}
+          <code>Tbody</code> derives <code>startIndex</code> and{" "}
           <code>endIndex</code> with <code>$derived</code>, so scrolling updates
           the window without effects.
         </li>
         <li>
           Keep filtered or sorted data in a <code>$derived</code>{" "}
-          (<code>$derived.by</code> for multi-step logic) and let the table's
-          snippet slice it.
+          (<code>$derived.by</code> for multi-step logic) and pass it as{" "}
+          <code>data</code>.
         </li>
         <li>
-          <code>Tr</code> uses an absolute <code>rowIndex</code>; pass{" "}
-          <code>startIndex + i</code> from your <code>#each</code> loop.
+          Rows are positioned automatically; <code>rowIndex</code> on{" "}
+          <code>Tr</code> is only needed when you render the range yourself.
         </li>
         <li>
           <code>Thead</code>'s <code>colIndex</code> is assigned automatically —
@@ -232,10 +217,7 @@ const Svelte = () => (
       <p>
         The Svelte package exposes <code>lib/index.ts</code> through the{" "}
         <code>svelte</code> export condition, so the demo app consumes source
-        directly. TypeScript types still come from{" "}
-        <code>dist/index.d.ts</code> — run <code>pnpm build:svelte</code> after
-        changing public types, then{" "}
-        <code>pnpm --filter svelte-app check</code>.
+        directly, including its types.
       </p>
     </div>
   </>

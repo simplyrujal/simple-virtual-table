@@ -209,8 +209,6 @@ interface SpanRow {
   cells: { text: string; rowSpan?: number; colSpan?: number; tone?: string }[];
 }
 
-// Row spans are declared in data. rowSpan is clamped to the rendered window,
-// so keep spans small (or disable virtualization) for very long spans.
 const spanData: SpanRow[] = [
   {
     id: 101,
@@ -264,7 +262,7 @@ function App() {
         Showing {data.length.toLocaleString()} rows. Only the visible window is rendered.
         Drag the column edges in the header to resize.
       </p>
-      <Table totalData={data.length} height={600} rowHeight={45} resizable>
+      <Table height={600} rowHeight={45} resizable>
         <Thead>
           <Th width={100}>ID</Th>
           <Th width={200}>Name</Th>
@@ -272,41 +270,39 @@ function App() {
           <Th width={100}>Age</Th>
           <Th width={120}>Status</Th>
         </Thead>
-        <Tbody>
-          {(startIndex: number, endIndex: number) =>
-            data.slice(startIndex, endIndex).map((row, i) => (
-              <Tr key={row.id} rowIndex={startIndex + i}>
-                <Td>
-                  <strong>{row.id}</strong>
-                </Td>
-                <Td>
-                  <span style={{ color: "#646cff", fontWeight: 500 }}>{row.name}</span>
-                </Td>
-                <Td>{row.email}</Td>
-                <Td>
-                  <span style={{ color: row.age > 50 ? "#ff6b6b" : "#51cf66" }}>{row.age}</span>
-                </Td>
-                <Td>
-                  <span
-                    style={{
-                      padding: "4px 8px",
-                      borderRadius: "4px",
-                      backgroundColor: `${statusColor(row.status)}20`,
-                      color: statusColor(row.status),
-                      fontSize: "12px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    {row.status}
-                  </span>
-                </Td>
-              </Tr>
-            ))
-          }
+        <Tbody data={data}>
+          {(row) => (
+            <Tr key={row.id}>
+              <Td>
+                <strong>{row.id}</strong>
+              </Td>
+              <Td>
+                <span style={{ color: "#646cff", fontWeight: 500 }}>{row.name}</span>
+              </Td>
+              <Td>{row.email}</Td>
+              <Td>
+                <span style={{ color: row.age > 50 ? "#ff6b6b" : "#51cf66" }}>{row.age}</span>
+              </Td>
+              <Td>
+                <span
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "4px",
+                    backgroundColor: `${statusColor(row.status)}20`,
+                    color: statusColor(row.status),
+                    fontSize: "12px",
+                    fontWeight: 500,
+                  }}
+                >
+                  {row.status}
+                </span>
+              </Td>
+            </Tr>
+          )}
         </Tbody>
       </Table>
       <br />
-      <Table totalData={smallData.length} rowHeight={45} height={400}>
+      <Table rowHeight={45} height={400}>
         <Thead>
           <Th width={100}>ID</Th>
           <Th width={200}>Name</Th>
@@ -320,86 +316,51 @@ function App() {
           <Th width={120}>Join Date</Th>
           <Th width={180}>Manager</Th>
         </Thead>
-        <Tbody>
-          {(startIndex: number, endIndex: number) =>
-            smallData.slice(startIndex, endIndex).map((row, i) => (
-              <Tr key={row.id} rowIndex={startIndex + i}>
-                <Td>{row.id}</Td>
-                <Td>{row.name}</Td>
-                <Td>{row.email}</Td>
-                <Td>{row.age}</Td>
-                <Td>{row.status}</Td>
-                <Td>{row.phone || "-"}</Td>
-                <Td>{row.department || "-"}</Td>
-                <Td>{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td>
-                <Td>{row.location || "-"}</Td>
-                <Td>{row.joinDate || "-"}</Td>
-                <Td>{row.manager || "-"}</Td>
-              </Tr>
-            ))
-          }
+        <Tbody data={smallData}>
+          {(row) => (
+            <Tr key={row.id}>
+              <Td>{row.id}</Td>
+              <Td>{row.name}</Td>
+              <Td>{row.email}</Td>
+              <Td>{row.age}</Td>
+              <Td>{row.status}</Td>
+              <Td>{row.phone || "-"}</Td>
+              <Td>{row.department || "-"}</Td>
+              <Td>{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td>
+              <Td>{row.location || "-"}</Td>
+              <Td>{row.joinDate || "-"}</Td>
+              <Td>{row.manager || "-"}</Td>
+            </Tr>
+          )}
         </Tbody>
       </Table>
       <br />
       <h2 style={{ marginBottom: "8px", color: "#213547" }}>Row &amp; Column Spanning</h2>
       <p style={{ marginBottom: "10px", fontSize: "14px", color: "#666" }}>
-        Spans come from <code>getCellSpan</code> or per-cell props. Cells after a row span are
-        positioned automatically — do not add placeholders.
+        Put <code>rowSpan</code> or <code>colSpan</code> on a <code>Td</code> and leave out the cells
+        it covers, just like an HTML table.
       </p>
-      <Table
-        totalData={spanData.length}
-        rowHeight={60}
-        height={500}
-        getCellSpan={(row, col) => {
-          const cell = spanData[row]?.cells[col];
-          return cell ? { rowSpan: cell.rowSpan, colSpan: cell.colSpan } : null;
-        }}
-      >
+      <Table rowHeight={60} height={500}>
         <Thead>
           <Th width={100}>ID</Th>
           <Th width={300} colSpan={3}>Merged Header (colSpan 3)</Th>
           <Th width={150}>Actions</Th>
         </Thead>
-        <Tbody>
-          <Tr rowIndex={0}>
-            {spanData[0].cells.map((c, i) => (
-              <Td key={i} style={c.tone ? { backgroundColor: c.tone } : undefined}>{c.text}</Td>
-            ))}
-          </Tr>
-          <Tr rowIndex={1}>
-            <Td>{spanData[1].cells[0].text}</Td>
-            <Td>{spanData[1].cells[1].text}</Td>
-            <Td>{spanData[1].cells[2].text}</Td>
-          </Tr>
-          <Tr rowIndex={2}>
-            <Td>{spanData[2].cells[0].text}</Td>
-            <Td>{spanData[2].cells[1].text}</Td>
-            <Td>{spanData[2].cells[2].text}</Td>
-          </Tr>
-          <Tr rowIndex={3}>
-            {spanData[3].cells.map((c, i) => (
-              <Td key={i}>{c.text}</Td>
-            ))}
-          </Tr>
-          <Tr rowIndex={4}>
-            <Td>{spanData[4].cells[0].text}</Td>
-            <Td>{spanData[4].cells[1].text}</Td>
-            <Td>{spanData[4].cells[2].text}</Td>
-          </Tr>
-          <Tr rowIndex={5}>
-            <Td>{spanData[5].cells[0].text}</Td>
-            <Td>{spanData[5].cells[1].text}</Td>
-            <Td>{spanData[5].cells[2].text}</Td>
-          </Tr>
-          <Tr rowIndex={6}>
-            <Td>{spanData[6].cells[0].text}</Td>
-            <Td>{spanData[6].cells[1].text}</Td>
-            <Td>{spanData[6].cells[2].text}</Td>
-          </Tr>
-          <Tr rowIndex={7}>
-            <Td>{spanData[7].cells[0].text}</Td>
-            <Td colSpan={3}>{spanData[7].cells[1].text}</Td>
-          </Tr>
+        <Tbody data={spanData}>
+          {(row) => (
+            <Tr key={row.id}>
+              {row.cells.map((cell, i) => (
+                <Td
+                  key={i}
+                  rowSpan={cell.rowSpan}
+                  colSpan={cell.colSpan}
+                  style={cell.tone ? { backgroundColor: cell.tone } : undefined}
+                >
+                  {cell.text}
+                </Td>
+              ))}
+            </Tr>
+          )}
         </Tbody>
       </Table>
     </div>

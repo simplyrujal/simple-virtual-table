@@ -1,92 +1,87 @@
 <script lang="ts">
-  import { getContext, setContext } from "svelte";
-  import { tbodyContextKey, trContextKey } from "./context";
-  import { spanAt } from "./spans";
+  import { getContext, onMount, setContext, type Snippet } from "svelte";
+  import type { HTMLAttributes } from "svelte/elements";
+  import {
+    rowIndexContextKey,
+    tableContextKey,
+    tbodyContextKey,
+    trContextKey,
+    type CellHandle,
+    type TableContext,
+    type TbodyContext,
+    type TrContext,
+  } from "./context";
+  import { CellList } from "./registry.svelte";
+  import { coveredColumns } from "./spans";
 
   let {
     children,
-    rowIndex,
+    rowIndex: rowIndexProp = undefined,
     style = "",
     ...restProps
-  }: {
-    children: any;
-    rowIndex: number;
+  }: HTMLAttributes<HTMLDivElement> & {
+    children: Snippet;
+    /** Set automatically when `Tbody` is given `data`. */
+    rowIndex?: number;
     style?: string;
-    [key: string]: any;
   } = $props();
 
-  const tbodyContext = getContext(tbodyContextKey) as any;
-  if (!tbodyContext) {
-    throw new Error("Tr component must be used inside Tbody component");
-  }
+  const table = getContext<TableContext>(tableContextKey);
+  const tbody = getContext<TbodyContext | undefined>(tbodyContextKey);
+  if (!tbody) throw new Error("Tr component must be used inside Tbody component");
 
-  const height = $derived.by(() => {
-    const layout = tbodyContext.spanLayout;
-    let maxSpan = 1;
-    for (const cell of layout.cells) {
-      if (cell.row === rowIndex && cell.rowSpan > maxSpan) maxSpan = cell.rowSpan;
+  const autoIndex = getContext<(() => number) | undefined>(rowIndexContextKey);
+  const rowIndex = $derived.by(() => {
+    const index = rowIndexProp ?? autoIndex?.();
+    if (index === undefined) {
+      throw new Error("<Tr> needs `rowIndex` unless <Tbody> is given `data`");
     }
-    return tbodyContext.rowHeight * maxSpan;
+    return index;
   });
 
-  let cursor = 0;
+  const covered = $derived(coveredColumns(tbody.rowSpans, rowIndex).join());
+  const coveredCols = $derived(covered ? covered.split(",").map(Number) : []);
 
-  setContext(trContextKey, {
-    get columnCount() {
-      return tbodyContext.columnCount;
+  const cells = new CellList<CellHandle>(
+    (col) => coveredCols.includes(col) || tbody.isCovered(rowIndex, col)
+  );
+
+  const gapStart = (cell: CellHandle): number => {
+    const previous = cells.previous(cell);
+    if (!previous) return 0;
+    const col = cells.columnOf(previous);
+    const resolved = tbody.spanAt(rowIndex, col)?.colSpan ?? 1;
+    return col + Math.max(resolved, previous.colSpan);
+  };
+
+  const shapes = $derived.by(() => {
+    if (!cells.cells.some((cell) => cell.rowSpan > 1)) return null;
+    return cells.cells.map(({ colIndex, colSpan, rowSpan }) => ({
+      colIndex,
+      colSpan,
+      rowSpan,
+    }));
+  });
+
+  onMount(() => cells.open());
+
+  $effect(() => {
+    if (shapes) return tbody.registerRow(rowIndex, shapes);
+  });
+
+  setContext<TrContext>(trContextKey, {
+    get rowsBelow() {
+      return tbody.totalData - rowIndex;
     },
-    get prefixWidths() {
-      return tbodyContext.prefixWidths;
-    },
-    get columnWidths() {
-      return tbodyContext.columnWidths;
-    },
-    get rowHeight() {
-      return tbodyContext.rowHeight;
-    },
-    get rowIndex() {
-      return rowIndex;
-    },
-    get startIndex() {
-      return tbodyContext.startIndex;
-    },
-    get endIndex() {
-      return tbodyContext.endIndex;
-    },
-    isCovered(col: number) {
-      return tbodyContext.isCovered(rowIndex, col);
-    },
-    spanAt(col: number) {
-      return spanAt(tbodyContext.spanLayout, rowIndex, col, tbodyContext.columnCount);
-    },
-    nextColSpan(declared: number) {
-      while (
-        cursor < tbodyContext.columnCount &&
-        tbodyContext.isCovered(rowIndex, cursor)
-      ) {
-        cursor++;
-      }
-      const col = cursor;
-      cursor = col + declared;
-      return col;
-    },
+    cells,
+    gapStart,
+    spanAt: (col) => tbody.spanAt(rowIndex, col),
   });
 </script>
 
 <div
-  style:position="absolute"
-  style:left="0"
-  style:right="0"
-  style:top="{rowIndex * tbodyContext.rowHeight}px"
-  style:display="flex"
-  style:width="100%"
-  style:min-width="{tbodyContext.contentWidth}px"
-  style:height="{height}px"
-  style:border-bottom="1px solid #e0e0e0"
-  style:background-color={rowIndex % 2 === 0 ? "#ffffff" : "#fafafa"}
-  style:box-sizing="border-box"
-  style={style}
   {...restProps}
+  style="position:absolute;left:0;right:0;top:{rowIndex * table.rowHeight}px;display:flex;width:100%;min-width:{table.contentWidth}px;height:{table.rowHeight * tbody.maxRowSpan(rowIndex)}px;border-bottom:1px solid #e0e0e0;background-color:{rowIndex % 2 === 0 ? '#ffffff' : '#fafafa'};box-sizing:border-box;{style}"
 >
   {@render children()}
 </div>

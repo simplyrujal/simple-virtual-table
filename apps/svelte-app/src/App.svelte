@@ -232,7 +232,7 @@
     Showing {data.length.toLocaleString()} rows. Only the visible window is rendered.
     Drag the column edges in the header to resize.
   </p>
-  <Table totalData={data.length} height={600} rowHeight={45} resizable>
+  <Table height={600} rowHeight={45} resizable>
     <Thead>
       <Th width={100}>ID</Th>
       <Th width={200}>Name</Th>
@@ -240,30 +240,28 @@
       <Th width={100}>Age</Th>
       <Th width={120}>Status</Th>
     </Thead>
-    <Tbody>
-      {#snippet children(startIndex: number, endIndex: number)}
-        {#each data.slice(startIndex, endIndex) as row, index (row.id)}
-          <Tr rowIndex={startIndex + index}>
-            <Td><strong>{row.id}</strong></Td>
-            <Td><span style="color: #646cff; font-weight: 500;">{row.name}</span></Td>
-            <Td>{row.email}</Td>
-            <Td>
-              <span style="color: {row.age > 50 ? '#ff6b6b' : '#51cf66'};">{row.age}</span>
-            </Td>
-            <Td>
-              <span
-                style="padding: 4px 8px; border-radius: 4px; background-color: {colors[row.status]}20; color: {colors[row.status]}; font-size: 12px; font-weight: 500;"
-              >
-                {row.status}
-              </span>
-            </Td>
-          </Tr>
-        {/each}
+    <Tbody data={data} rowKey={(row) => row.id}>
+      {#snippet children(row)}
+        <Tr>
+          <Td><strong>{row.id}</strong></Td>
+          <Td><span style="color: #646cff; font-weight: 500;">{row.name}</span></Td>
+          <Td>{row.email}</Td>
+          <Td>
+            <span style="color: {row.age > 50 ? '#ff6b6b' : '#51cf66'};">{row.age}</span>
+          </Td>
+          <Td>
+            <span
+              style="padding: 4px 8px; border-radius: 4px; background-color: {colors[row.status]}20; color: {colors[row.status]}; font-size: 12px; font-weight: 500;"
+            >
+              {row.status}
+            </span>
+          </Td>
+        </Tr>
       {/snippet}
     </Tbody>
   </Table>
   <br />
-  <Table totalData={smallData.length} rowHeight={45} height={400}>
+  <Table rowHeight={45} height={400}>
     <Thead>
       <Th width={100}>ID</Th>
       <Th width={200}>Name</Th>
@@ -277,55 +275,49 @@
       <Th width={120}>Join Date</Th>
       <Th width={180}>Manager</Th>
     </Thead>
-    <Tbody>
-      {#snippet children(startIndex: number, endIndex: number)}
-        {#each smallData.slice(startIndex, endIndex) as row, index (row.id)}
-          <Tr rowIndex={startIndex + index}>
-            <Td>{row.id}</Td>
-            <Td>{row.name}</Td>
-            <Td>{row.email}</Td>
-            <Td>{row.age}</Td>
-            <Td>{row.status}</Td>
-            <Td>{row.phone || "-"}</Td>
-            <Td>{row.department || "-"}</Td>
-            <Td>{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td>
-            <Td>{row.location || "-"}</Td>
-            <Td>{row.joinDate || "-"}</Td>
-            <Td>{row.manager || "-"}</Td>
-          </Tr>
-        {/each}
+    <Tbody data={smallData} rowKey={(row) => row.id}>
+      {#snippet children(row)}
+        <Tr>
+          <Td>{row.id}</Td>
+          <Td>{row.name}</Td>
+          <Td>{row.email}</Td>
+          <Td>{row.age}</Td>
+          <Td>{row.status}</Td>
+          <Td>{row.phone || "-"}</Td>
+          <Td>{row.department || "-"}</Td>
+          <Td>{row.salary ? `$${row.salary.toLocaleString()}` : "-"}</Td>
+          <Td>{row.location || "-"}</Td>
+          <Td>{row.joinDate || "-"}</Td>
+          <Td>{row.manager || "-"}</Td>
+        </Tr>
       {/snippet}
     </Tbody>
   </Table>
   <br />
   <h2 style="margin-bottom: 8px; color: #213547;">Row &amp; Column Spanning</h2>
   <p style="margin-bottom: 10px; font-size: 14px; color: #666;">
-    Spans come from <code>getCellSpan</code> or per-cell props. Cells after a row span are
-    positioned automatically — do not add placeholders.
+    Put <code>rowSpan</code> or <code>colSpan</code> on a <code>Td</code> and leave out the cells
+    it covers, just like an HTML table.
   </p>
-  <Table
-    totalData={spanData.length}
-    rowHeight={60}
-    height={500}
-    getCellSpan={(row: number, col: number) => {
-      const cell = spanData[row]?.cells[col];
-      return cell ? { rowSpan: cell.rowSpan, colSpan: cell.colSpan } : null;
-    }}
-  >
+  <Table rowHeight={60} height={500}>
     <Thead>
       <Th width={100}>ID</Th>
       <Th width={300} colSpan={3}>Merged Header (colSpan 3)</Th>
       <Th width={150}>Actions</Th>
     </Thead>
-    <Tbody>
-      {#snippet children()}
-        {#each spanData as row (row.id)}
-          <Tr rowIndex={row.id - 101}>
-            {#each row.cells as cell, i (i)}
-              <Td style={cell.tone ? `background-color: ${cell.tone};` : ""}>{cell.text}</Td>
-            {/each}
-          </Tr>
-        {/each}
+    <Tbody data={spanData} rowKey={(row) => row.id}>
+      {#snippet children(row)}
+        <Tr>
+          {#each row.cells as cell, i (i)}
+            <Td
+              rowSpan={cell.rowSpan}
+              colSpan={cell.colSpan}
+              style={cell.tone ? `background-color: ${cell.tone};` : ""}
+            >
+              {cell.text}
+            </Td>
+          {/each}
+        </Tr>
       {/snippet}
     </Tbody>
   </Table>

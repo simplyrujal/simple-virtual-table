@@ -1,15 +1,14 @@
 <script lang="ts">
-  import { setContext } from "svelte";
-  import { tableContextKey } from "./context";
-  import { buildSpanLayout, type SpanLayout } from "./spans";
-
-  interface CellSpanSource {
-    rowSpan?: number;
-    colSpan?: number;
-  }
+  import { setContext, type Snippet } from "svelte";
+  import {
+    tableContextKey,
+    type GetCellSpan,
+    type HeaderSource,
+    type TableContext,
+  } from "./context";
 
   let {
-    totalData,
+    totalData = undefined,
     rowHeight = 40,
     height = 400,
     containerStyle = {},
@@ -19,85 +18,38 @@
     getCellSpan = undefined,
     children,
   }: {
-    totalData: number;
+    /** Only needed when `Tbody` is not given `data`. */
+    totalData?: number;
     rowHeight?: number;
     height?: number;
     containerStyle?: Record<string, string | number>;
     overscan?: number;
     containerClassName?: string;
     resizable?: boolean;
-    getCellSpan?: (row: number, col: number) => CellSpanSource | null | undefined;
-    children: any;
+    getCellSpan?: GetCellSpan;
+    children: Snippet;
   } = $props();
 
   let scrollTop = $state(0);
-  let columnWidths = $state<number[]>([]);
-  let headerHeight = $state(0);
+  let header = $state.raw<HeaderSource | null>(null);
 
-  const visibleStart = $derived(Math.floor(Math.max(0, scrollTop - headerHeight) / rowHeight));
-  const visibleEnd = $derived(Math.ceil((Math.max(0, scrollTop - headerHeight) + height) / rowHeight));
-  const startIndex = $derived(Math.max(0, visibleStart - overscan));
-  const endIndex = $derived(Math.min(totalData, visibleEnd + overscan));
+  // Keyed by value so user resizes survive until a declared width changes.
+  const declaredWidths = $derived(header?.widths.join() ?? "");
+  let columnWidths = $derived(
+    declaredWidths ? declaredWidths.split(",").map(Number) : []
+  );
 
   const contentWidth = $derived(columnWidths.reduce((sum, w) => sum + w, 0));
-  const columnCount = $derived(columnWidths.length);
 
   const prefixWidths = $derived.by(() => {
-    const prefix = new Array<number>(columnWidths.length + 1);
-    prefix[0] = 0;
-    for (let i = 0; i < columnWidths.length; i++) prefix[i + 1] = prefix[i] + columnWidths[i];
+    const prefix = [0];
+    for (const width of columnWidths) prefix.push(prefix[prefix.length - 1] + width);
     return prefix;
   });
 
-  let pendingWidths: number[] = [];
-
-  const beginColumnRegistration = () => {
-    pendingWidths = [];
-  };
-
-  const registerColumn = (index: number, width: number, colSpan = 1) => {
-    const widthPerCol = width / colSpan;
-    for (let i = 0; i < colSpan; i++) {
-      pendingWidths[index + i] = widthPerCol;
-    }
-  };
-
-  const commitColumnWidths = () => {
-    columnWidths = pendingWidths.filter((w) => w !== undefined);
-  };
-
-  const setColumnWidth = (index: number, width: number) => {
-    const next = columnWidths.slice();
-    next[index] = width;
-    columnWidths = next;
-    pendingWidths = next.slice();
-  };
-
-  const spanLayout: SpanLayout = $derived.by(() => {
-    if (!getCellSpan || columnCount === 0) {
-      return { cells: [], covered: new Set<number>() };
-    }
-    const rows = Array.from({ length: Math.max(0, endIndex - startIndex) }, (_, i) =>
-      Array.from({ length: columnCount }, (__, col) => ({ row: i + startIndex, col }))
-    );
-    return buildSpanLayout({
-      startIndex,
-      endIndex,
-      columnCount,
-      rows: rows.map((r) => r.map((c) => c)),
-      resolve: (row, col) => getCellSpan(row, col) ?? null,
-    });
-  });
-
-  setContext(tableContextKey, {
+  setContext<TableContext>(tableContextKey, {
     get totalData() {
       return totalData;
-    },
-    get startIndex() {
-      return startIndex;
-    },
-    get endIndex() {
-      return endIndex;
     },
     get rowHeight() {
       return rowHeight;
@@ -111,35 +63,34 @@
     get scrollTop() {
       return scrollTop;
     },
+    get headerHeight() {
+      return header?.headerHeight ?? 0;
+    },
+    get resizable() {
+      return resizable;
+    },
     get contentWidth() {
       return contentWidth;
-    },
-    get columnWidths() {
-      return columnWidths;
     },
     get prefixWidths() {
       return prefixWidths;
     },
     get columnCount() {
-      return columnCount;
+      return columnWidths.length;
     },
-    get spanLayout() {
-      return spanLayout;
+    get getCellSpan() {
+      return getCellSpan;
     },
-    beginColumnRegistration,
-    registerColumn,
-    commitColumnWidths,
-    setColumnWidth,
-    get resizable() {
-      return resizable;
+    setHeader(next) {
+      header = next;
     },
-    setHeaderHeight(h: number) {
-      headerHeight = h;
+    setColumnWidth(index, width) {
+      columnWidths = columnWidths.map((w, i) => (i === index ? width : w));
     },
   });
 
   const handleScroll = (event: Event) => {
-    scrollTop = (event.target as HTMLDivElement).scrollTop;
+    scrollTop = (event.currentTarget as HTMLDivElement).scrollTop;
   };
 
   const customStyle = $derived(
@@ -152,14 +103,7 @@
 <div
   class={containerClassName}
   onscroll={handleScroll}
-  style:height="{height}px"
-  style:width="fit-content"
-  style:max-width="100%"
-  style:overflow="auto"
-  style:position="relative"
-  style:border="1px solid"
-  style:border-radius="4px"
-  style={customStyle}
+  style="border:1px solid;border-radius:4px;max-width:100%;{customStyle};height:{height}px;width:fit-content;overflow:auto;position:relative"
 >
   {@render children()}
 </div>

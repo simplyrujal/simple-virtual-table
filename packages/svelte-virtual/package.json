@@ -1,15 +1,15 @@
 {
   "name": "simple-virtual-table-svelte",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "type": "module",
   "description": "",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "svelte": "./lib/index.ts",
-  "types": "./dist/index.d.ts",
+  "types": "./lib/index.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./lib/index.ts",
       "svelte": "./lib/index.ts",
       "require": "./dist/index.cjs",
       "import": "./dist/index.mjs"

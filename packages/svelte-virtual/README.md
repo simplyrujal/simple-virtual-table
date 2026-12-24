@@ -6,7 +6,7 @@ Build large tables (100,000+ rows) without rendering them all. Only the visible 
 small overscan buffer — is mounted at any time.
 
 - ⚡ **Row virtualization** — a constant number of DOM nodes regardless of dataset size
-- 🧩 **`colSpan` / `rowSpan`** — merged cells, driven by props or a data resolver
+- 🧩 **`colSpan` / `rowSpan`** — merged cells, set on the cell like HTML
 - 🔁 **Fine-grained reactivity** — `$derived` values, no effect-driven layout passes
 - 🧵 **Svelte 5 runes only** — `$props`, `$state`, `$derived`
 - 🟠 **Zero runtime dependencies** — `svelte` is the only peer dependency
@@ -26,7 +26,7 @@ pnpm add simple-virtual-table-svelte
 yarn add simple-virtual-table-svelte
 ```
 
-**Peer dependency:** `svelte` `^5.39.6`.
+**Peer dependency:** `svelte` `^5.57.3`.
 
 ---
 
@@ -49,29 +49,26 @@ yarn add simple-virtual-table-svelte
   }));
 </script>
 
-<Table totalData={data.length} height={600} rowHeight={45}>
+<Table height={600} rowHeight={45}>
   <Thead>
     <Th width={100}>ID</Th>
     <Th width={200}>Name</Th>
     <Th width={280}>Email</Th>
   </Thead>
-  <Tbody>
-    {#snippet children(startIndex: number, endIndex: number)}
-      {#each data.slice(startIndex, endIndex) as row, i (row.id)}
-        <Tr rowIndex={startIndex + i}>
-          <Td>{row.id}</Td>
-          <Td>{row.name}</Td>
-          <Td>{row.email}</Td>
-        </Tr>
-      {/each}
+  <Tbody data={data} rowKey={(row) => row.id}>
+    {#snippet children(row)}
+      <Tr>
+        <Td>{row.id}</Td>
+        <Td>{row.name}</Td>
+        <Td>{row.email}</Td>
+      </Tr>
     {/snippet}
   </Tbody>
 </Table>
 ```
 
-> **Render a window, not the whole dataset.**
-> `Tbody` requires a `children` snippet taking `(startIndex, endIndex)`. Slice your data to that
-> range. Slicing to `data` and mapping everything defeats virtualization.
+> Give `Tbody` your list and describe one row. It renders only the visible rows and positions them
+> for you. The row index is available as an optional second argument.
 
 ---
 
@@ -83,7 +80,7 @@ Root component. Provides virtualization state and span layout to all children.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `totalData` | `number` | **Yes** | — | Total number of rows in the dataset |
+| `totalData` | `number` | No | — | Total number of rows. Only needed when `Tbody` is not given `data` |
 | `children` | `Snippet` | **Yes** | — | `Thead` and `Tbody` |
 | `height` | `number` | No | `400` | Viewport height in px |
 | `rowHeight` | `number` | No | `40` | Height of each row in px. Must match your rendered rows. |
@@ -91,7 +88,7 @@ Root component. Provides virtualization state and span layout to all children.
 | `containerStyle` | `Record<string, string \| number>` | No | `{}` | CSS declarations merged onto the scroll container |
 | `containerClassName` | `string` | No | `""` | Class applied to the scroll container |
 | `resizable` | `boolean` | No | `false` | Enable drag-to-resize column handles (see [Resizable columns](#resizable-columns)) |
-| `getCellSpan` | `(row, col) => { rowSpan?, colSpan? } \| null` | No | — | Resolve spans from data (see [Spanning](#spanning)) |
+| `getCellSpan` | `(row, col) => { rowSpan?, colSpan? } \| null` | No | — | Advanced: compute spans by position (see [Spanning](#spanning)) |
 
 ### `Thead`
 
@@ -123,13 +120,18 @@ Header cell. Must be inside `Thead`.
 
 ### `Tbody`
 
-Scrolls the full virtual height. **Renders only the rows you return.**
+Scrolls the full virtual height and renders only the visible rows.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `children` | `Snippet` | **Yes** | — | Must accept `(startIndex: number, endIndex: number)` |
+| `data` | `readonly T[]` | No | — | Your rows |
+| `children` | `Snippet<[row, index]>` | **Yes** | — | Renders one row |
+| `rowKey` | `(row, index) => unknown` | No | index | Stable identity for each row, used when sorting or filtering |
 | `style` | `string` | No | `""` | CSS declarations merged onto the body |
 | `...props` | `HTMLDivElement` | No | — | Standard div attributes |
+
+Without `data`, the snippet receives `(startIndex, endIndex)` and must render those rows with
+`rowIndex` set. That form needs `totalData` on `Table`.
 
 ### `Tr`
 
@@ -137,11 +139,9 @@ A row. Must be inside `Tbody`.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `rowIndex` | `number` | **Yes** | — | **Absolute** row index (`startIndex + i`) |
+| `rowIndex` | `number` | No | auto | Only needed when you render the range yourself (`startIndex + i`) |
 | `style` | `string` | No | `""` | CSS declarations merged onto the row |
 | `...props` | `HTMLDivElement` | No | — | Standard div attributes |
-
-> Rows are positioned at `rowIndex * rowHeight`, so a wrong index draws the row in the wrong place.
 
 ### `Td`
 
@@ -159,54 +159,31 @@ A cell. Must be inside `Tr`.
 
 ## Spanning
 
-Two equivalent ways to declare spans.
-
-### 1. Per-cell props
+Put `rowSpan` or `colSpan` on a `Td` and leave out the cells it covers, exactly like an HTML table.
 
 ```svelte
-<Tr rowIndex={0}>
-  <Td>#101</Td>
-  <Td rowSpan={2}>Category A</Td>
-  <Td>Sub-item 1.1</Td>
-  <Td>Details 1.1</Td>
-</Tr>
-<Tr rowIndex={1}>
-  <Td>#102</Td>
-  <!-- Do NOT add a placeholder for the spanned column -->
-  <Td>Sub-item 1.2</Td>
-  <Td>Details 1.2</Td>
-</Tr>
+<Tbody data={tasks} rowKey={(task) => task.id}>
+  {#snippet children(task)}
+    <Tr>
+      {#if task.teamSize}
+        <Td rowSpan={task.teamSize}>{task.team}</Td>
+      {/if}
+      <Td>{task.name}</Td>
+    </Tr>
+  {/snippet}
+</Tbody>
 ```
 
-### 2. Data-driven with `getCellSpan`
-
-Better when spans live in your data:
-
-```svelte
-<script lang="ts">
-  const rows = [
-    [{ text: "#101" }, { text: "Category A", rowSpan: 2 }, { text: "Item 1.1" }, { text: "1.1" }],
-    [{ text: "#102" }, { text: "Item 1.2" }, { text: "1.2" }],
-  ];
-</script>
-
-<Table
-  totalData={rows.length}
-  getCellSpan={(row: number, col: number) => {
-    const cell = rows[row]?.[col];
-    return cell ? { rowSpan: cell.rowSpan, colSpan: cell.colSpan } : null;
-  }}
->
-  <!-- ... -->
-</Table>
-```
+**Advanced:** `getCellSpan={(row, col) => ({ rowSpan: 2 })}` on `Table` computes spans by position
+instead. `col` is the column position in the grid, not the index of the `Td`. Use one approach per
+table: when `getCellSpan` is set, it decides which cells are covered by row spans.
 
 ### Rules
 
 - **Don't render placeholders.** Cells after a row span are positioned automatically. An extra
   `<Td>` shifts the rest of the row right.
-- **Spans are clamped to the rendered window.** A `rowSpan` larger than the visible slice is
-  truncated. See [Limitations](#rowspan-and-virtualization).
+- **Keep `overscan` at least as large as your tallest `rowSpan`.** See
+  [Limitations](#rowspan-and-virtualization).
 - **Invalid values are normalised.** `0`, negative, `NaN`, and `Infinity` become `1`; fractional
   values are floored.
 - **`colSpan` is clamped to the column count.** A span wider than the table is cut to fit.
@@ -218,14 +195,14 @@ Better when spans live in your data:
 Set `resizable` on `Table` to let users drag column edges in the header.
 
 ```svelte
-<Table totalData={rows.length} height={600} rowHeight={45} resizable>
+<Table height={600} rowHeight={45} resizable>
   <Thead>
     <Th width={100}>ID</Th>
     <Th width={200} minWidth={120}>Name</Th>
     <Th width={250} maxWidth={400}>Email</Th>
   </Thead>
   <Tbody>
-    {#snippet children(startIndex, endIndex)}
+    {#snippet children(row)}
       <!-- ... -->
     {/snippet}
   </Tbody>
@@ -246,42 +223,27 @@ Behavior:
 
 ## Virtualization
 
-`Table` computes the visible range from `scrollTop`, `rowHeight`, `height`, and `overscan`, then
-exposes it as `startIndex`/`endIndex` to the `Tbody` snippet. Only those rows exist in the DOM.
+`Table` computes the visible range from `scrollTop`, `rowHeight`, `height`, and `overscan`, and
+`Tbody` renders only those rows.
 
 At `height={400}` and `rowHeight={40}`, roughly **15 rows** are mounted at any moment — whether the
 dataset has 100 rows or 1,000,000.
 
-Rows are absolutely positioned (`top: rowIndex * rowHeight`) inside a container sized
-`totalData * rowHeight`, so the scrollbar reflects the full dataset.
+Rows are absolutely positioned by index inside a container as tall as the full dataset, so the scrollbar reflects the full dataset.
 
 ### Correct usage
 
 ```svelte
-<Tbody>
-  {#snippet children(startIndex: number, endIndex: number)}
-    {#each data.slice(startIndex, endIndex) as row, i (row.id)}
-      <Tr rowIndex={startIndex + i}>
-        <!-- Td components -->
-      </Tr>
-    {/each}
+<Tbody data={data} rowKey={(row) => row.id}>
+  {#snippet children(row)}
+    <Tr>
+      <!-- Td components -->
+    </Tr>
   {/snippet}
 </Tbody>
 ```
 
-### Avoid
-
-```svelte
-<Tbody>
-  {#snippet children()}
-    {#each data as row (row.id)}   <!-- ❌ renders every row -->
-      <Tr rowIndex={0}>…</Tr>
-    {/each}
-  {/snippet}
-</Tbody>
-```
-
-Always pass a `keyed` `{#each ... (row.id)}` block. Index keys re-render rows on sort/filter.
+Always give rows a stable `rowKey` (your row id). Index keys re-render rows on sort/filter.
 
 ---
 
@@ -297,7 +259,6 @@ Always pass a `keyed` `{#each ... (row.id)}` block. Index keys re-render rows on
 
 ```svelte
 <Table
-  totalData={data.length}
   containerClassName="my-table"
   containerStyle={{ border: "none", "box-shadow": "0 1px 3px rgba(0,0,0,.1)" }}
 >
@@ -311,9 +272,9 @@ Components render `div`s for layout reasons, so semantic table roles are **not**
 automatically. Add ARIA yourself when you need it:
 
 ```svelte
-<Table totalData={data.length}>
+<Table>
   <Thead role="rowgroup">…</Thead>
-  <Tbody role="rowgroup">…</Tbody>
+  <Tbody role="rowgroup" data={data}>…</Tbody>
 </Table>
 ```
 
@@ -338,22 +299,19 @@ import type { CellSpan, SpanLayout } from "simple-virtual-table-svelte";
 
 ### `rowSpan` and virtualization
 
-`rowSpan` is **clamped to the rendered window**. If a cell sets `rowSpan={10}` but only 6 of those
-rows are mounted, it renders as `rowSpan={6}`.
+The row that owns a `rowSpan` stays mounted while its span is on screen. If a user jumps into the
+middle of a span taller than `overscan` (by dragging the scrollbar, for example), that row has not
+been rendered yet, so the covered rows line up incorrectly until it is. Set `overscan` to at least
+your tallest `rowSpan`; the default is 5.
 
-This is deliberate: a span crossing the viewport edge would require measuring unmounted rows, which
-costs an extra layout pass and breaks the constant-time guarantee. Mitigations:
-
-- **Keep spans small** (2–5 rows) relative to your window — the default `overscan` makes this safe.
-- **Increase `overscan`** so the window comfortably exceeds your largest span.
-- **Disable virtualization** for grouped/frozen layouts by passing a small `totalData` and rendering
-  every row; spans then never clamp.
+Spans from `getCellSpan` are clamped to the rendered window instead. During server rendering, row
+spans set on `Td` are laid out after hydration.
 
 ### Other
 
 - **Fixed row height.** `rowHeight` must match your actual rendered row height; variable heights are
   not supported.
-- **No built-in sorting, filtering, or selection.** Sort/filter your array before slicing.
+- **No built-in sorting, filtering, or selection.** Sort/filter your array before passing it as `data`.
 
 ---
 
@@ -363,8 +321,8 @@ costs an extra layout pass and breaks the constant-time guarantee. Mitigations:
 Table
 ├── Thead
 │   └── Th
-└── Tbody (children snippet)
-    └── Tr (rowIndex required)
+└── Tbody
+    └── Tr
         └── Td
 ```
 
@@ -376,8 +334,8 @@ Table
 
 | | React | Svelte |
 | --- | --- | --- |
-| `Tbody` children | Render function `(start, end) => ReactNode` | `{#snippet children(start, end)}` |
-| `Tr` `rowIndex` | **Required** | **Required** |
+| `Tbody` children | `(row, index) => ReactNode` | `{#snippet children(row, index)}` |
+| Row identity | `key` on `Tr` | `rowKey` on `Tbody` |
 | `Th`/`Td` `colIndex` | Auto-assigned | Auto-assigned (explicit override allowed) |
 | `style` prop | `React.CSSProperties` | CSS string |
 | `containerStyle` | `React.CSSProperties` | Plain object of CSS declarations |
@@ -385,6 +343,11 @@ Table
 Behavior — spanning, clamping, virtualization math, and defaults — is otherwise identical.
 
 ---
+
+## Upgrading from 2.0 / 2.1
+
+Existing code keeps working. To simplify it, pass your list as `data` and remove `totalData`, the
+`slice`, and `rowIndex`. If you used `getCellSpan`, you can usually move the values onto `Td`.
 
 ## Migrating from 1.x
 

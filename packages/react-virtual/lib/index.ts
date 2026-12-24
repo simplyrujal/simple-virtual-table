@@ -5,6 +5,7 @@ export { default as Th } from "./table/th";
 export { default as Thead } from "./table/thead";
 export { default as Tr } from "./table/tr";
 
+export type { TbodyProps } from "./table/tbody";
 export type {
   CellSpanSource,
   SpanContextValue,

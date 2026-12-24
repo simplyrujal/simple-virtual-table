@@ -1,4 +1,5 @@
 import React from "react";
+import { normalizeSpan } from "./spans";
 import { useTrContext } from "./tr";
 
 interface IProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -15,22 +16,30 @@ const Td = ({
   rowSpan = 1,
   ...props
 }: IProps) => {
-  const { columnCount, prefixWidths, rowHeight, colSpanAt } = useTrContext();
+  const { columnCount, prefixWidths, rowHeight, rowsBelow, spanAt, gapStart } = useTrContext();
 
   const col = colIndex ?? 0;
-  const resolved = colSpanAt(col);
-  const effectiveRowSpan = resolved.rowSpan || rowSpan;
-  const effectiveColSpan = resolved.colSpan || colSpan;
+  const resolved = spanAt(col);
+  const effectiveColSpan =
+    resolved.colSpan > 1 ? resolved.colSpan : normalizeSpan(colSpan);
+  const effectiveRowSpan = Math.min(
+    resolved.rowSpan > 1 ? resolved.rowSpan : normalizeSpan(rowSpan),
+    Math.max(1, rowsBelow)
+  );
 
   const hasWidths = prefixWidths.length > 1;
   const end = Math.min(col + effectiveColSpan, prefixWidths.length - 1);
   const start = Math.min(col, prefixWidths.length - 1);
   const width = hasWidths ? prefixWidths[end] - prefixWidths[start] : undefined;
 
+  const gapStartOffset = prefixWidths[Math.min(gapStart(col), start)] ?? 0;
+  const gap = hasWidths ? prefixWidths[start] - gapStartOffset : 0;
+
   return (
     <div
       style={{
         width,
+        marginLeft: gap || undefined,
         minWidth: width === undefined ? 100 : undefined,
         height: rowHeight * effectiveRowSpan,
         padding: "8px 16px",

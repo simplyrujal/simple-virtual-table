@@ -1,13 +1,26 @@
-import React, { createContext, useContext, useMemo } from "react";
-import { useTableSpan } from "./table";
-import { useTbodyContext } from "./tbody";
+import React, {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+} from "react";
+import {
+  coveredColumns,
+  normalizeSpan,
+  placeCells,
+  type CellShape,
+  type CellSpan,
+} from "./spans";
+import { useTableActions, useTableStore } from "./table";
+import { useRowIndex, useTbodyContext } from "./tbody";
 
 interface TrContextValue {
   columnCount: number;
   prefixWidths: number[];
   rowHeight: number;
-  rowIndex: number;
-  colSpanAt: (col: number) => { rowSpan: number; colSpan: number };
+  rowsBelow: number;
+  spanAt: (col: number) => CellSpan;
+  gapStart: (col: number) => number;
 }
 
 const TrContext = createContext<TrContextValue | null>(null);
@@ -20,54 +33,85 @@ export const useTrContext = (): TrContextValue => {
   return context;
 };
 
-const DEFAULT_SPAN = { rowSpan: 1, colSpan: 1 };
+const DEFAULT_SPAN: CellSpan = { rowSpan: 1, colSpan: 1 };
 
 interface TrProps extends React.HTMLAttributes<HTMLDivElement> {
-  rowIndex: number;
+  /** Set automatically when `Tbody` is given `data`. */
+  rowIndex?: number;
   children?: React.ReactNode;
 }
 
-const Tr = ({ children, style, rowIndex, ...props }: TrProps) => {
-  const { contentWidth, rowHeight, columnCount, prefixWidths } = useTbodyContext();
-  const span = useTableSpan();
-  const totalColumns = span?.columnCount || columnCount;
+const readShapes = (children: React.ReactNode): CellShape[] =>
+  React.Children.toArray(children)
+    .filter((child) => React.isValidElement<Partial<CellShape>>(child))
+    .map(({ props }) => ({
+      colIndex: props.colIndex,
+      colSpan: normalizeSpan(props.colSpan),
+      rowSpan: normalizeSpan(props.rowSpan),
+    }));
 
-  const isCovered = (col: number): boolean =>
-    span ? span.isCovered(rowIndex, col) : false;
+const useRowSpans = (rowIndex: number, shapes: CellShape[], enabled: boolean) => {
+  const { registerRow } = useTableActions();
+  const hasRowSpan = enabled && shapes.some((shape) => shape.rowSpan > 1);
+  const shapeKey = hasRowSpan ? JSON.stringify(shapes) : "";
 
-  const colSpanAt = (col: number) =>
-    span ? span.spanFor(rowIndex, col) : DEFAULT_SPAN;
+  useLayoutEffect(() => {
+    if (!shapeKey) return;
+    return registerRow(rowIndex, JSON.parse(shapeKey));
+  }, [rowIndex, shapeKey, registerRow]);
 
-  const rowHeightForRow = (): number => {
-    if (!span) return rowHeight;
-    let maxSpan = 1;
-    for (const cell of span.layout.cells) {
-      if (cell.row === rowIndex && cell.rowSpan > maxSpan) {
-        maxSpan = cell.rowSpan;
-      }
-    }
-    return rowHeight * maxSpan;
-  };
+  const coveredKey = useTableStore((s) =>
+    coveredColumns(s.rowSpans, rowIndex).join()
+  );
+  return coveredKey ? coveredKey.split(",").map(Number) : [];
+};
 
-  let cursor = 0;
-  const assigned = React.Children.map(children, (child) => {
+const Tr = ({ children, style, rowIndex: rowIndexProp, ...props }: TrProps) => {
+  const { contentWidth, rowHeight, totalData, columnCount, prefixWidths, span } =
+    useTbodyContext();
+  const autoIndex = useRowIndex();
+  const rowIndex = rowIndexProp ?? autoIndex;
+  if (rowIndex === null) {
+    throw new Error("Tr needs `rowIndex` unless Tbody is given `data`");
+  }
+
+  const shapes = readShapes(children);
+  const covered = useRowSpans(rowIndex, shapes, !span);
+  const cols = placeCells(
+    shapes,
+    (col) => covered.includes(col) || (span?.isCovered(rowIndex, col) ?? false)
+  );
+
+  const gapStarts = cols.map((_, i) => {
+    if (i === 0) return 0;
+    const resolved = span?.spanFor(rowIndex, cols[i - 1]).colSpan ?? 1;
+    return cols[i - 1] + Math.max(resolved, shapes[i - 1].colSpan);
+  });
+  const placementKey = JSON.stringify([cols, gapStarts]);
+
+  let position = 0;
+  const cells = React.Children.map(children, (child) => {
     if (!React.isValidElement(child)) return child;
-    const childProps = child.props as { colIndex?: number; colSpan?: number };
-
-    if (childProps.colIndex !== undefined) {
-      cursor = childProps.colIndex + (childProps.colSpan ?? 1);
-      return child;
-    }
-
-    while (cursor < totalColumns && isCovered(cursor)) cursor++;
-    const col = cursor;
-    cursor = col + (childProps.colSpan ?? 1);
-    return React.cloneElement(child, { colIndex: col } as Record<string, unknown>);
+    return React.cloneElement(child, {
+      colIndex: cols[position++],
+    } as Record<string, unknown>);
   });
 
+  const maxRowSpan = (span?.layout.cells ?? []).reduce(
+    (max, cell) => (cell.row === rowIndex ? Math.max(max, cell.rowSpan) : max),
+    1
+  );
+
   const contextValue = useMemo<TrContextValue>(
-    () => ({ columnCount, prefixWidths, rowHeight, rowIndex, colSpanAt }),
-    [columnCount, prefixWidths, rowHeight, rowIndex, span]
+    () => ({
+      columnCount,
+      prefixWidths,
+      rowHeight,
+      rowsBelow: totalData - rowIndex,
+      spanAt: (col) => span?.spanFor(rowIndex, col) ?? DEFAULT_SPAN,
+      gapStart: (col) => gapStarts[cols.indexOf(col)] ?? col,
+    }),
+    [columnCount, prefixWidths, rowHeight, totalData, rowIndex, span, placementKey]
   );
 
   return (
@@ -81,7 +125,7 @@ const Tr = ({ children, style, rowIndex, ...props }: TrProps) => {
           display: "flex",
           width: "100%",
           minWidth: contentWidth,
-          height: rowHeightForRow(),
+          height: rowHeight * maxRowSpan,
           borderBottom: "1px solid #e0e0e0",
           backgroundColor: rowIndex % 2 === 0 ? "#ffffff" : "#fafafa",
           boxSizing: "border-box",
@@ -89,7 +133,7 @@ const Tr = ({ children, style, rowIndex, ...props }: TrProps) => {
         }}
         {...props}
       >
-        {assigned}
+        {cells}
       </div>
     </TrContext.Provider>
   );

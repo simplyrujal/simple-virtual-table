@@ -103,17 +103,17 @@ pnpm publish:all
 
 1. **`Table`** tracks scroll position and computes the visible row range from `height`,
    `rowHeight`, and `overscan`.
-2. **`Tbody`** exposes that range to the consumer, which renders only those rows.
-3. **`Tr`** is absolutely positioned at `rowIndex * rowHeight`; the body container is sized
-   `totalData * rowHeight`, so the scrollbar reflects the full dataset.
+2. **`Tbody`** takes your list as `data` and renders only the rows in that range.
+3. **`Tr`** is absolutely positioned by its index in `data`; the body container is as tall as the
+   full dataset, so the scrollbar reflects the full dataset.
 4. **Spanning** is resolved once per visible window into a layout, then cells are placed
    deterministically — no counters, no render-order dependence.
 
 ### Span resolution
 
-`colSpan` / `rowSpan` come from either per-cell props or a `getCellSpan(row, col)` resolver on
-`Table`. Spans are **clamped to the rendered window**: a `rowSpan` larger than the visible slice is
-truncated. This keeps rendering constant-time instead of measuring unmounted rows.
+Put `colSpan` / `rowSpan` on a `Td` and leave out the cells it covers, like an HTML table. The row
+that owns a span stays mounted while the span is on screen; keep `overscan` at least as large as your
+tallest `rowSpan`. A `getCellSpan(row, col)` resolver on `Table` is available for computed spans.
 
 ---
 
@@ -127,9 +127,8 @@ The two packages resolve differently:
 - **React** resolves to `dist/` (`exports.import` → `dist/index.mjs`, `exports.types` →
   `dist/index.d.ts`). Run `pnpm build:react` after changing library code, or the demo runs stale
   output.
-- **Svelte** resolves to source (`exports.svelte` → `lib/index.ts`), so the demo picks up changes
-  directly — but its **types** still come from `dist/index.d.ts`, so run `pnpm build:svelte` after
-  changing public types or `svelte-check` reports stale errors.
+- **Svelte** resolves to source for both code and types (`exports.svelte` and `exports.types` →
+  `lib/index.ts`), so the demo picks up changes directly.
 
 ## License
 

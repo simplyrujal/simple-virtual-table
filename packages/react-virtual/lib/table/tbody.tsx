@@ -1,15 +1,27 @@
 import React, { createContext, useContext, useMemo } from "react";
-import { useTableStore } from "./table";
+import { buildSpanLayout, normalizeSpan, pinnedRows } from "./spans";
+import {
+  TableConfigProvider,
+  useSpanSource,
+  useTableConfig,
+  useTableStore,
+  type SpanContextValue,
+  type TableConfig,
+} from "./table";
 
 interface TbodyContextValue {
   contentWidth: number;
   rowHeight: number;
-  columnWidths: number[];
+  totalData: number;
   prefixWidths: number[];
   columnCount: number;
+  span: SpanContextValue | null;
 }
 
 const TbodyContext = createContext<TbodyContextValue | null>(null);
+const RowIndexContext = createContext<number | null>(null);
+
+export const useRowIndex = (): number | null => useContext(RowIndexContext);
 
 export const useTbodyContext = (): TbodyContextValue => {
   const context = useContext(TbodyContext);
@@ -28,62 +40,153 @@ export const buildPrefixWidths = (widths: number[]): number[] => {
   return prefix;
 };
 
-interface IProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {
-  children?:
-    | React.ReactNode
-    | ((startIndex: number, endIndex: number) => React.ReactNode);
+type DivProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children">;
+
+export interface DataTbodyProps<T> extends DivProps {
+  data: readonly T[];
+  children: (row: T, index: number) => React.ReactNode;
 }
 
-const Tbody = ({ children, style, ...props }: IProps) => {
-  const rowHeight = useTableStore((s) => s.rowHeight);
-  const totalData = useTableStore((s) => s.totalData);
-  const startIndex = useTableStore((s) => s.startIndex);
-  const endIndex = useTableStore((s) => s.endIndex);
-  const contentWidth = useTableStore((s) => s.contentWidth);
-  const columnWidths = useTableStore((s) => s.columnWidths);
-  const columnCount = useTableStore((s) => s.columnCount);
+type WindowRenderer = (startIndex: number, endIndex: number) => React.ReactNode;
 
-  const prefixWidths = useMemo(() => buildPrefixWidths(columnWidths), [columnWidths]);
+export interface WindowTbodyProps extends DivProps {
+  data?: undefined;
+  children?: React.ReactNode | WindowRenderer;
+}
 
-  const contextValue: TbodyContextValue = useMemo(
-    () => ({
-      contentWidth,
-      rowHeight,
-      columnWidths,
-      prefixWidths,
+export type TbodyProps<T> = DataTbodyProps<T> | WindowTbodyProps;
+
+interface TbodyComponent {
+  <T>(props: DataTbodyProps<T>): React.ReactElement;
+  (props: WindowTbodyProps): React.ReactElement;
+}
+
+const useSpanLayout = (
+  config: TableConfig,
+  data: unknown
+): SpanContextValue | null => {
+  const { getCellSpan, fallbackColumnCount } = useSpanSource();
+  const startIndex = useTableStore((s) => s.startIndex, config);
+  const endIndex = useTableStore((s) => s.endIndex, config);
+  const registeredColumns = useTableStore((s) => s.columnCount, config);
+  const columnCount = registeredColumns || fallbackColumnCount;
+
+  return useMemo(() => {
+    if (!getCellSpan || columnCount === 0) return null;
+    const layout = buildSpanLayout({
+      startIndex,
+      endIndex,
       columnCount,
-    }),
-    [contentWidth, rowHeight, columnWidths, prefixWidths, columnCount]
-  );
+      resolve: (row, col) => {
+        const result = getCellSpan(row, col);
+        if (!result) return null;
+        return {
+          rowSpan: normalizeSpan(result.rowSpan),
+          colSpan: normalizeSpan(result.colSpan),
+        };
+      },
+    });
+    return {
+      layout,
+      columnCount,
+      isCovered: (row, col) =>
+        col < columnCount && layout.covered.has(row * columnCount + col),
+      spanFor: (row, col) =>
+        layout.cells.find((c) => c.row === row && c.col === col) ?? {
+          rowSpan: 1,
+          colSpan: 1,
+        },
+    };
+  }, [getCellSpan, columnCount, startIndex, endIndex, data]);
+};
 
-  const rendered =
-    typeof children === "function"
-      ? children(startIndex, endIndex)
-      : React.Children.count(children) > 0
-        ? React.Children.toArray(children).slice(startIndex, endIndex)
-        : children;
-
+const renderRow = (node: React.ReactNode, index: number) => {
+  const key = React.isValidElement(node) ? node.key : null;
   return (
-    <TbodyContext.Provider value={contextValue}>
-      <div
-        style={{
-          position: "relative",
-          height: totalData * rowHeight,
-          width: "100%",
-          minWidth: contentWidth,
-          boxSizing: "border-box",
-          ...style,
-        }}
-        {...props}
-      >
-        <RowIndexProvider value={startIndex}>{rendered}</RowIndexProvider>
-      </div>
-    </TbodyContext.Provider>
+    <RowIndexContext.Provider key={key ?? index} value={index}>
+      {node}
+    </RowIndexContext.Provider>
   );
 };
 
-const RowIndexContext = createContext(0);
-export const RowIndexProvider = RowIndexContext.Provider;
-export const useRowIndexBase = (): number => useContext(RowIndexContext);
+const range = (start: number, end: number): number[] =>
+  Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
+
+const countRows = (
+  data: readonly unknown[] | undefined,
+  children: unknown,
+  totalData: number | undefined
+): number => {
+  if (data) return data.length;
+  if (totalData !== undefined) return totalData;
+  if (typeof children === "function") {
+    throw new Error("Pass `data` to Tbody, or `totalData` to Table");
+  }
+  return React.Children.toArray(children as React.ReactNode).length;
+};
+
+const Tbody: TbodyComponent = <T,>(props: TbodyProps<T>) => {
+  const { data, children, style, ...rest } = props;
+  const tableConfig = useTableConfig();
+  const totalData = countRows(data, children, tableConfig.totalData);
+  const config = useMemo(
+    () => ({ ...tableConfig, totalData }),
+    [tableConfig, totalData]
+  );
+
+  const { rowHeight } = config;
+  const startIndex = useTableStore((s) => s.startIndex, config);
+  const endIndex = useTableStore((s) => s.endIndex, config);
+  const contentWidth = useTableStore((s) => s.contentWidth, config);
+  const columnWidths = useTableStore((s) => s.columnWidths, config);
+  const columnCount = useTableStore((s) => s.columnCount, config);
+  const pinnedKey = useTableStore(
+    (s) => pinnedRows(s.rowSpans, s.startIndex).join(),
+    config
+  );
+  const span = useSpanLayout(config, data);
+
+  const prefixWidths = useMemo(() => buildPrefixWidths(columnWidths), [columnWidths]);
+
+  const contextValue = useMemo<TbodyContextValue>(
+    () => ({ contentWidth, rowHeight, totalData, prefixWidths, columnCount, span }),
+    [contentWidth, rowHeight, totalData, prefixWidths, columnCount, span]
+  );
+
+  const renderRows = (): React.ReactNode => {
+    if (props.data !== undefined) {
+      const { data: rows, children: renderItem } = props as DataTbodyProps<T>;
+      const pinned = pinnedKey ? pinnedKey.split(",").map(Number) : [];
+      return [...pinned, ...range(startIndex, endIndex)]
+        .filter((index) => index < rows.length)
+        .map((index) => renderRow(renderItem(rows[index], index), index));
+    }
+    const content = props.children as WindowTbodyProps["children"];
+    if (typeof content === "function") return content(startIndex, endIndex);
+    return React.Children.toArray(content)
+      .slice(startIndex, endIndex)
+      .map((node, i) => renderRow(node, startIndex + i));
+  };
+
+  return (
+    <TableConfigProvider value={config}>
+      <TbodyContext.Provider value={contextValue}>
+        <div
+          style={{
+            position: "relative",
+            height: totalData * rowHeight,
+            width: "100%",
+            minWidth: contentWidth,
+            boxSizing: "border-box",
+            ...style,
+          }}
+          {...rest}
+        >
+          {renderRows()}
+        </div>
+      </TbodyContext.Provider>
+    </TableConfigProvider>
+  );
+};
 
 export default Tbody;

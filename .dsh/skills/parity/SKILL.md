@@ -24,7 +24,7 @@ The packages mirror each other file-for-file:
 | `lib/index.ts` | `lib/index.ts` |
 
 These files hold framework-independent logic and must stay byte-identical, so copy them across:
-`lib/table/{offsets,fill}.ts` and `lib/s-table/{schema,format,columns,sort,merge,expand,layout}.ts`.
+`lib/table/{offsets,fill}.ts` and `lib/s-table/{schema,format,columns,sort,merge,expand,layout,height-animator,detail-loader}.ts`.
 
 In `lib/s-table/`, React keeps sorting, expansion and header cells in `use-sorted-rows.ts`,
 `use-expansion.ts` and `header-cells.tsx`; Svelte keeps them inside `s-table.svelte`.

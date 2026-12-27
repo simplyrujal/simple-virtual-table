@@ -107,7 +107,9 @@ Never report a task complete without running the matching build or check.
   rest of it.
 - An expanded row's panel is extra height below that row, supplied through `extraHeights`. It splits
   any merge crossing it.
-- Open rows are tracked by row key, not index, so they follow their row when sorting.
+- Open rows, their loaded data and their heights are tracked by row key, not index, so they follow
+  their row when sorting. `height-animator.ts` slides panels by changing `extraHeights` each frame, and
+  `detail-loader.ts` holds the results of `detail.load`.
 
 ---
 
@@ -154,11 +156,12 @@ This library exists to stay fast at 100k+ rows. Treat these as requirements, not
   mirrored in the other unless explicitly scoped to one framework.
 - **Some files are identical in both packages.** Edit both copies:
   `lib/table/{offsets,fill}.ts` and
-  `lib/s-table/{schema,format,columns,sort,merge,expand,layout}.ts`.
+  `lib/s-table/{schema,format,columns,sort,merge,expand,layout,height-animator,detail-loader}.ts`.
 - **The Svelte package publishes its source,** so users type-check it with their own settings. Avoid
   library features newer than ES2015 that `@tsconfig/svelte` does not include, such as `flatMap`, and
   keep it clean under `strict` and `noUncheckedIndexedAccess`.
-- **Document public changes** in both package READMEs and in `apps/docs/`.
+- **Document public changes** in both package READMEs and in `apps/docs/`. Schema examples live in
+  `apps/docs/src/examples/schema/` as a `.tsx` and `.svelte` pair; the page shows those files as code.
 - **Public API is a contract.** Renaming or removing exports from `packages/*/lib/index.ts` is a
   breaking change — call it out.
 - **Dependencies:** adding a runtime dependency to a published library requires justification; prefer
@@ -196,6 +199,7 @@ Reusable task instructions live in [`.dsh/skills/`](.dsh/skills/). DSH also scan
 | :---- | :------- |
 | `parity` | Mirroring a change across the React and Svelte packages |
 | `prompt` | Refactoring a vague request into a structured, actionable prompt (in `.agents/skills/`) |
+| `release` | Releasing both packages and updating the docs site (in `.agents/skills/`; `/release` in Claude Code) |
 
 ---
 

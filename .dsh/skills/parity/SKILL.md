@@ -20,7 +20,14 @@ The packages mirror each other file-for-file:
 | `lib/table/tr.tsx` | `lib/table/tr.svelte` |
 | `lib/table/th.tsx` | `lib/table/th.svelte` |
 | `lib/table/td.tsx` | `lib/table/td.svelte` |
+| `lib/s-table/*.tsx` | `lib/s-table/*.svelte` |
 | `lib/index.ts` | `lib/index.ts` |
+
+These files hold framework-independent logic and must stay byte-identical, so copy them across:
+`lib/table/{offsets,fill}.ts` and `lib/s-table/{schema,format,columns,sort,merge,expand,layout}.ts`.
+
+In `lib/s-table/`, React keeps sorting, expansion and header cells in `use-sorted-rows.ts`,
+`use-expansion.ts` and `header-cells.tsx`; Svelte keeps them inside `s-table.svelte`.
 
 Svelte has no direct counterpart for `context.ts`; React equivalents live in the corresponding
 component file.
@@ -46,7 +53,8 @@ the change:
 ```bash
 pnpm build:react
 pnpm build:svelte
+pnpm --filter svelte-app check
 ```
 
-Both must pass. If parity is intentionally broken (a framework-specific feature), state that
+All must pass. If parity is intentionally broken (a framework-specific feature), state that
 explicitly in your summary and note the gap.

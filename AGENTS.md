@@ -22,10 +22,19 @@ flavors that share the same API surface.
 | :--- | :--------- | :------ |
 | `packages/react-virtual/` | `simple-virtual-table-react` | React table library (React 19 peer dep) |
 | `packages/svelte-virtual/` | `simple-virtual-table-svelte` | Svelte table library (Svelte 5 peer dep) |
+| `apps/docs/` | `docs` (private) | Documentation site with live demos, deployed to GitHub Pages |
 | `apps/react-app/` | `react-app` (private) | React demo app |
 | `apps/svelte-app/` | `svelte-app` (private) | Svelte demo app |
 
 Library source lives in `packages/*/lib/`; build output goes to `packages/*/dist/` (git-ignored).
+
+| Folder | Contents |
+| :----- | :------- |
+| `lib/table/` | Primitives: `Table`, `Thead`, `Th`, `Tbody`, `Tr`, `Td` |
+| `lib/s-table/` | `STable`: builds a table from a JSON Schema, using only the primitives |
+
+`react-app` and `docs` use the built `packages/react-virtual/dist/`, so run `pnpm build:react` after
+changing the React library. `svelte-app` uses the Svelte source directly.
 
 ---
 
@@ -41,11 +50,13 @@ pnpm build                   # All packages + all demo apps
 pnpm build:react             # packages/react-virtual only
 pnpm build:svelte            # packages/svelte-virtual only
 pnpm build:packages          # Both libraries, no apps
-pnpm build:apps              # Both demo apps, no libraries
+pnpm build:apps              # Demo apps and docs, no libraries
+pnpm build:docs              # Docs site only (type-checks it too)
 
 # Dev servers
 pnpm start:react             # React demo (vite)
 pnpm start:svelte            # Svelte demo (vite)
+pnpm start:docs              # Docs site (vite)
 pnpm start                   # Both demos in parallel
 
 # Verification
@@ -59,8 +70,44 @@ pnpm --filter svelte-app check        # svelte-check + tsc (Svelte app only)
 2. **Changed `packages/svelte-virtual/`** → `pnpm build:svelte`
 3. **Changed `apps/react-app/`** → `pnpm --filter react-app lint`
 4. **Changed `apps/svelte-app/`** → `pnpm --filter svelte-app check`
+5. **Changed `apps/docs/`** → `pnpm build:docs`
+
+`pnpm build:svelte` can print type errors and still succeed, so also run
+`pnpm --filter svelte-app check` after changing the Svelte library. There are no automated tests:
+check behaviour in a browser, in both frameworks.
 
 Never report a task complete without running the matching build or check.
+
+---
+
+## Architecture
+
+### Primitives (`lib/table/`)
+
+- `Table` owns scroll position, column widths and row offsets. React keeps changing state in an
+  external store read through `useTableStore` selectors; Svelte passes getter objects through the
+  typed contexts in `context.ts`.
+- `Thead` reports the widths declared on `Th` back to `Table`. They are re-applied only when their
+  values change, so user resizes survive re-renders.
+- `Tbody` works out the visible window. It renders rows from `data`, or hands
+  `(startIndex, endIndex)` to its children.
+- Row positions come from `offsets.ts`, never `index * rowHeight`, because `extraHeights` can add
+  space below a row.
+- Row spans have two separate paths. Spans set on `Td` are registered by mounted rows, and the owning
+  row stays mounted while its span is visible. `getCellSpan` instead builds a layout for the visible
+  window and ignores registered spans.
+
+### STable (`lib/s-table/`)
+
+`schema.ts` expands the JSON Schema into fields, `columns.ts` combines them with `uiSchema` into
+`Column` objects, `sort.ts` orders the rows, and `merge.ts` resolves spans.
+
+- Spans are computed after sorting, for the whole list, and passed through `getCellSpan`. Asking about
+  a row in the middle of a merge returns the remaining rows, so the first rendered row can draw the
+  rest of it.
+- An expanded row's panel is extra height below that row, supplied through `extraHeights`. It splits
+  any merge crossing it.
+- Open rows are tracked by row key, not index, so they follow their row when sorting.
 
 ---
 
@@ -105,6 +152,13 @@ This library exists to stay fast at 100k+ rows. Treat these as requirements, not
 - **Stay in scope.** Change only what the task requires; no drive-by refactors or reformatting.
 - **Keep the two libraries in parity.** A public API or behavior change in one package should be
   mirrored in the other unless explicitly scoped to one framework.
+- **Some files are identical in both packages.** Edit both copies:
+  `lib/table/{offsets,fill}.ts` and
+  `lib/s-table/{schema,format,columns,sort,merge,expand,layout}.ts`.
+- **The Svelte package publishes its source,** so users type-check it with their own settings. Avoid
+  library features newer than ES2015 that `@tsconfig/svelte` does not include, such as `flatMap`, and
+  keep it clean under `strict` and `noUncheckedIndexedAccess`.
+- **Document public changes** in both package READMEs and in `apps/docs/`.
 - **Public API is a contract.** Renaming or removing exports from `packages/*/lib/index.ts` is a
   breaking change — call it out.
 - **Dependencies:** adding a runtime dependency to a published library requires justification; prefer
@@ -122,6 +176,17 @@ This library exists to stay fast at 100k+ rows. Treat these as requirements, not
 
 ---
 
+## Releasing
+
+A push to `main` that changes a package runs `.github/workflows/publish.yml`, which publishes every
+version not on npm yet. **Bumping a version on `main` is a release, and no tests run first.**
+
+- Keep the version the same in both `packages/*/package.json`, `apps/docs/src/config.ts` and the badge
+  in `apps/docs/src/pages/home.tsx`, and add it to `apps/docs/src/pages/migration.tsx`.
+- Changes to `packages/**` or `apps/docs/**` on `main` also redeploy the docs site.
+
+---
+
 ## Skills
 
 Reusable task instructions live in [`.dsh/skills/`](.dsh/skills/). DSH also scans
@@ -129,7 +194,8 @@ Reusable task instructions live in [`.dsh/skills/`](.dsh/skills/). DSH also scan
 
 | Skill | Use when |
 | :---- | :------- |
-| `prompt` | Refactoring a vague request into a structured, actionable prompt |
+| `parity` | Mirroring a change across the React and Svelte packages |
+| `prompt` | Refactoring a vague request into a structured, actionable prompt (in `.agents/skills/`) |
 
 ---
 

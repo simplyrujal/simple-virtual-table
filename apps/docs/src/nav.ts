@@ -25,6 +25,7 @@ export const NAV: NavGroup[] = [
     title: GUIDES,
     items: [
       { path: "/virtualization", label: "Virtualization", group: GUIDES },
+      { path: "/schema", label: "Tables from a schema", group: GUIDES },
       { path: "/spanning", label: "Row & column span", group: GUIDES },
       { path: "/resizable", label: "Resizable columns", group: GUIDES },
       { path: "/examples", label: "Recipes & examples", group: GUIDES },

@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 import {
+  STable,
   Table,
   Tbody,
   Td,
   Th,
   Thead,
   Tr,
+  type TableSchema,
+  type UiSchema,
 } from "simple-virtual-table-react";
 import { CodeBlock } from "../components/code-block";
 import { DemoFrame } from "../components/demo-frame";
@@ -266,13 +269,131 @@ const DarkDemo = () => {
   );
 };
 
+const TEAM_CODE = `const teamSchema: TableSchema = {
+  type: "object",
+  properties: {
+    department: { type: "string" },
+    name: { type: "string" },
+    joined: { type: "string", format: "date" },
+    salary: { type: "integer" },
+    status: { enum: ["Active", "Inactive", "Pending"] },
+  },
+};
+
+const teamUi: UiSchema<UserRow> = {
+  sort: { key: "department", direction: "asc" },
+  columns: {
+    department: { rowSpan: "auto" },
+    name: { width: 180 },
+    salary: {
+      format: { type: "number", style: "currency", currency: "USD", maximumFractionDigits: 0 },
+    },
+    status: { cell: "badge" },
+    actions: { title: "", cell: "raise", width: 130 },
+  },
+};
+
+const TeamDemo = () => {
+  const [team, setTeam] = useState(() => makeUsers(500));
+  const raise = (id: number): void =>
+    setTeam((current) =>
+      current.map((user) =>
+        user.id === id ? { ...user, salary: Math.round(user.salary * 1.1) } : user
+      )
+    );
+
+  return (
+    <STable
+      schema={teamSchema}
+      uiSchema={teamUi}
+      data={team}
+      height={420}
+      cells={{
+        badge: ({ value }) => <StatusBadge status={value} />,
+        raise: ({ row }) => <button onClick={() => raise(row.id)}>Raise 10%</button>,
+      }}
+    />
+  );
+};
+`;
+
+const teamSchema: TableSchema = {
+  type: "object",
+  properties: {
+    department: { type: "string" },
+    name: { type: "string" },
+    joined: { type: "string", format: "date" },
+    salary: { type: "integer" },
+    status: { enum: ["Active", "Inactive", "Pending"] },
+  },
+};
+
+const teamUi: UiSchema<UserRow> = {
+  sort: { key: "department", direction: "asc" },
+  columns: {
+    department: { rowSpan: "auto" },
+    name: { width: 180 },
+    salary: {
+      format: { type: "number", style: "currency", currency: "USD", maximumFractionDigits: 0 },
+    },
+    status: { cell: "badge" },
+    actions: { title: "", cell: "raise", width: 130 },
+  },
+};
+
+const TeamDemo = () => {
+  const [team, setTeam] = useState(() => makeUsers(500));
+  const raise = (id: number): void =>
+    setTeam((current) =>
+      current.map((user) =>
+        user.id === id ? { ...user, salary: Math.round(user.salary * 1.1) } : user
+      )
+    );
+
+  return (
+    <STable
+      schema={teamSchema}
+      uiSchema={teamUi}
+      data={team}
+      height={420}
+      cells={{
+        badge: ({ value }) => <StatusBadge status={value} />,
+        raise: ({ row }) => <button onClick={() => raise(row.id)}>Raise 10%</button>,
+      }}
+    />
+  );
+};
+
 const Examples = () => (
   <>
     <PageHeader
       eyebrow="Guide"
       title="Recipes & examples"
-      lead="Working patterns built on the primitives: sorting, filtering, search, and theming. All of the data logic stays outside the table; the table only renders the window it's given."
+      lead="Working patterns to copy: a table built from a schema, then sorting, filtering, search, and theming with the primitives."
     />
+
+    <div className="prose">
+      <h2>Table from a schema</h2>
+      <p>
+        <code>STable</code> builds the columns from a JSON Schema. This one
+        merges each department, sorts when you click a header, and adds a badge
+        and an action button as custom cells. See{" "}
+        <a href="#/schema">Tables from a schema</a> for expandable rows and
+        every option.
+      </p>
+    </div>
+
+    <section className="section">
+      <DemoFrame title="Team by department" description="500 rows, one schema">
+        <div className="preview">
+          <TeamDemo />
+        </div>
+      </DemoFrame>
+    </section>
+
+    <section className="section">
+      <CodeBlock code={TEAM_CODE} filename="TeamTable.tsx" />
+    </section>
 
     <div className="prose">
       <h2>Sorting, filtering and search</h2>

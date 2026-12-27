@@ -45,29 +45,24 @@ const Limitations = () => (
 
       <h2>Fixed row height only</h2>
       <p>
-        Virtualization positions rows at their index times <code>rowHeight</code>.{" "}
         <code>rowHeight</code> must be a constant that matches the rendered
-        height of each row (including the tallest spanned cell). Variable-height
-        rows, auto-growing text areas, and expandable rows are not supported.
-        Clamp content with the built-in single-line ellipsis, or open a detail
-        panel next to the table.
+        height of each row. Rows that grow with their content are not supported.
+        To show more about a row, open a panel below it with{" "}
+        <a href="#/schema">expandable rows</a> in <code>STable</code>.
       </p>
 
-      <h2>No built-in sorting, filtering, selection, or editing</h2>
+      <h2>No built-in filtering, selection, or editing</h2>
       <p>
-        The table renders the list you give it. Sort, filter, search, and
-        selection state belong in your own data layer — see{" "}
-        <a href="#/examples">Recipes &amp; examples</a> for a full
-        sorting/filtering implementation. This keeps the component unopinionated
-        and avoids hidden work during scroll.
+        Filter, search, and selection state belong in your own data layer — see{" "}
+        <a href="#/examples">Recipes &amp; examples</a>. <code>STable</code>{" "}
+        sorts for you, one column at a time; <code>Table</code> renders the list
+        in the order you give it.
       </p>
 
-      <h2>No built-in frozen columns or grouping</h2>
+      <h2>No frozen columns, tree rows, or grouped headers</h2>
       <p>
-        The header is sticky, but pinning columns, master/detail rows, and tree
-        groups are not provided. You can approximate grouping with{" "}
-        <code>rowSpan</code> / <code>colSpan</code> and style overrides, keeping
-        spans within the window as described above.
+        The header is sticky, but pinning columns, tree rows, and headers with
+        more than one row are not provided.
       </p>
 
       <h2>Div-based markup and accessibility</h2>

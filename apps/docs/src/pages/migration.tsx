@@ -61,12 +61,19 @@ const Migration = () => (
     <PageHeader
       eyebrow="Reference"
       title="Migrating to v2"
-      lead="Version 2.0 made row positioning explicit so rows can be memoized, added SSR support, and changed a few defaults. Version 2.1 added resizable columns, and version 2.2 made rowIndex and totalData optional. Here is everything you need to update."
+      lead="Version 2.0 made row positioning explicit so rows can be memoized, added SSR support, and changed a few defaults. Version 2.1 added resizable columns, version 2.2 made rowIndex and totalData optional, and version 2.3 added schema tables. Here is everything you need to update."
     />
 
     <div className="prose">
       <h2>Version history</h2>
       <ul>
+        <li>
+          <strong>2.3.0</strong> — <code>STable</code> builds a table from a
+          JSON Schema, with sorting, merged cells, custom cells and expandable
+          rows. <code>Table</code> gains <code>fullWidth</code> and{" "}
+          <code>extraHeights</code>. Nothing changes for existing tables. See{" "}
+          <a href="#/schema">Tables from a schema</a>.
+        </li>
         <li>
           <strong>2.2.0</strong> — <code>Tbody</code> accepts{" "}
           <code>data</code>, so <code>totalData</code>, slicing, and{" "}

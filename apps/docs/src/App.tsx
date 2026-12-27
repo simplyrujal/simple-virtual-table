@@ -5,6 +5,7 @@ import { href, useRoute } from "./lib/router";
 import Home from "./pages/home";
 import GettingStarted from "./pages/getting-started";
 import Virtualization from "./pages/virtualization";
+import Schema from "./pages/schema";
 import Spanning from "./pages/spanning";
 import Resizable from "./pages/resizable";
 import Examples from "./pages/examples";
@@ -17,6 +18,7 @@ const ROUTES: Record<string, ComponentType> = {
   "/": Home,
   "/getting-started": GettingStarted,
   "/virtualization": Virtualization,
+  "/schema": Schema,
   "/spanning": Spanning,
   "/resizable": Resizable,
   "/examples": Examples,

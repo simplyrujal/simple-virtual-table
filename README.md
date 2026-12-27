@@ -16,6 +16,10 @@ npm install simple-virtual-table-react
 npm install simple-virtual-table-svelte
 ```
 
+Use the `Table` primitives to write the rows yourself, or `STable` to build the whole table from a
+JSON Schema, with sorting, merged cells, custom cells and expandable rows. See
+[Tables from a schema](https://simplyrujal.github.io/simple-virtual-table/#/schema).
+
 See each package README for full docs: [React](packages/react-virtual/README.md) ·
 [Svelte](packages/svelte-virtual/README.md).
 

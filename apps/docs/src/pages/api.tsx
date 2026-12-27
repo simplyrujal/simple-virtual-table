@@ -57,6 +57,17 @@ const TABLE_PROPS: PropRow[] = [
     description: "Advanced: compute spans by grid position instead of setting rowSpan / colSpan on Td. Spans are clamped to the rendered window and column count.",
   },
   {
+    name: "fullWidth",
+    type: "boolean",
+    defaultValue: "false",
+    description: "Stretch columns to the available width, up to their maxWidth. On by default inside an expanded row.",
+  },
+  {
+    name: "extraHeights",
+    type: "ReadonlyMap<number, number>",
+    description: "Advanced: extra space in px below a row, by row index. STable uses it for expandable rows.",
+  },
+  {
     name: "containerStyle",
     type: "Omit<CSSProperties, \"width\" | \"height\" | \"position\" | \"overflow\">",
     description: "Inline styles merged onto the scroll container. Width, height, position, and overflow are managed by Table.",

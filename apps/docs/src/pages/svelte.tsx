@@ -113,6 +113,13 @@ const Svelte = () => (
       <h2>Spanning</h2>
       <CodeBlock code={SPANNING} filename="Spanning.svelte" />
 
+      <h2>Tables from a schema</h2>
+      <p>
+        <code>STable</code> works the same as in React, with snippets for custom
+        cells and for the panel of an expandable row. See{" "}
+        <a href="#/schema">Tables from a schema</a> for a Svelte example.
+      </p>
+
       <h2>Styling</h2>
       <p>
         Svelte components accept <code>style</code> as a string, not an object.{" "}

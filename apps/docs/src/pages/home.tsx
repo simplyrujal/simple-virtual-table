@@ -83,6 +83,21 @@ const SVELTE_QUICKSTART = `<script lang="ts">
 
 const FEATURES = [
   {
+    icon: LayersIcon,
+    title: "Tables from a schema",
+    body: "Give STable a JSON Schema and your rows. Columns, formatting and sorting are set up for you, like react-jsonschema-form but for tables.",
+  },
+  {
+    icon: PackageIcon,
+    title: "Custom cells & actions",
+    body: "Name a cell in the schema and supply it in code. Add action buttons, badges, links or anything else to any column.",
+  },
+  {
+    icon: ArrowRightIcon,
+    title: "Expandable rows",
+    body: "Open a panel below any row, with a nested table or your own content. Its height is measured for you.",
+  },
+  {
     icon: BoltIcon,
     title: "Row virtualization",
     body: "Only the rows in the viewport plus a small overscan buffer are mounted. A constant number of DOM nodes whether the dataset has 100 rows or 1,000,000.",
@@ -176,7 +191,7 @@ const Home = () => (
     <section className="hero">
       <span className="badge">
         <BoltIcon width={13} height={13} />
-        React 19 &amp; Svelte 5 · v2.2.0
+        React 19 &amp; Svelte 5 · v2.3.0
       </span>
       <h1>
         Virtual tables that stay{" "}
@@ -196,6 +211,9 @@ const Home = () => (
         </a>
         <a className="btn btn-secondary" href={href("/examples")}>
           Browse live examples
+        </a>
+        <a className="btn btn-ghost" href={href("/schema")}>
+          Tables from a schema
         </a>
         <a className="btn btn-ghost" href={href("/api")}>
           API reference

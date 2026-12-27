@@ -213,6 +213,10 @@ pnpm build              # packages + apps + docs`}
       <h2>Next steps</h2>
       <ul>
         <li>
+          Build a whole table from a JSON Schema in{" "}
+          <a href="#/schema">Tables from a schema</a>.
+        </li>
+        <li>
           Understand the window math in <a href="#/virtualization">Virtualization</a>.
         </li>
         <li>

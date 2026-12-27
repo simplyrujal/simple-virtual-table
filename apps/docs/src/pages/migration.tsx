@@ -61,12 +61,20 @@ const Migration = () => (
     <PageHeader
       eyebrow="Reference"
       title="Migrating to v2"
-      lead="Version 2.0 made row positioning explicit so rows can be memoized, added SSR support, and changed a few defaults. Version 2.1 added resizable columns, version 2.2 made rowIndex and totalData optional, and version 2.3 added schema tables. Here is everything you need to update."
+      lead="Version 2.0 made row positioning explicit so rows can be memoized, added SSR support, and changed a few defaults. Version 2.1 added resizable columns, version 2.2 made rowIndex and totalData optional, version 2.3 added schema tables, and version 2.4 lets expanded rows load their own data. Here is everything you need to update."
     />
 
     <div className="prose">
       <h2>Version history</h2>
       <ul>
+        <li>
+          <strong>2.4.0</strong> — expandable rows in <code>STable</code> slide
+          open and can load their data by row id with <code>detail.load</code>.
+          Panels now fit the visible width when the table scrolls sideways, and
+          the label of a merged cell starts on its first row. Numbers in{" "}
+          <code>STable</code> are now left-aligned; set{" "}
+          <code>align: "right"</code> on a column to keep the old look.
+        </li>
         <li>
           <strong>2.3.0</strong> — <code>STable</code> builds a table from a
           JSON Schema, with sorting, merged cells, custom cells and expandable

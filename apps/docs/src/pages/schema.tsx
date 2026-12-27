@@ -1,173 +1,43 @@
-import { useState } from "react";
-import { STable, type TableSchema, type UiSchema } from "simple-virtual-table-react";
+import type { ReactNode } from "react";
 import { Callout } from "../components/callout";
 import { CodeBlock } from "../components/code-block";
 import { CodeTabs } from "../components/code-tabs";
 import { DemoFrame, Preview } from "../components/demo-frame";
 import { PageHeader } from "../components/page-header";
 import { PropsTable, type PropRow } from "../components/props-table";
+import BasicExample from "../examples/schema/basic";
+import basicSvelte from "../examples/schema/basic.svelte?raw";
+import basicReact from "../examples/schema/basic.tsx?raw";
+import ColumnsExample from "../examples/schema/columns";
+import columnsSvelte from "../examples/schema/columns.svelte?raw";
+import columnsReact from "../examples/schema/columns.tsx?raw";
+import SortingExample from "../examples/schema/sorting";
+import sortingSvelte from "../examples/schema/sorting.svelte?raw";
+import sortingReact from "../examples/schema/sorting.tsx?raw";
+import ActionsExample from "../examples/schema/actions";
+import actionsSvelte from "../examples/schema/actions.svelte?raw";
+import actionsReact from "../examples/schema/actions.tsx?raw";
+import MergedCellsExample from "../examples/schema/merged-cells";
+import mergedCellsSvelte from "../examples/schema/merged-cells.svelte?raw";
+import mergedCellsReact from "../examples/schema/merged-cells.tsx?raw";
+import NestedTableExample from "../examples/schema/nested-table";
+import nestedTableSvelte from "../examples/schema/nested-table.svelte?raw";
+import nestedTableReact from "../examples/schema/nested-table.tsx?raw";
+import LoadFromApiExample from "../examples/schema/load-from-api";
+import loadFromApiSvelte from "../examples/schema/load-from-api.svelte?raw";
+import loadFromApiReact from "../examples/schema/load-from-api.tsx?raw";
+import CompleteExample from "../examples/schema/complete";
+import completeSvelte from "../examples/schema/complete.svelte?raw";
+import completeReact from "../examples/schema/complete.tsx?raw";
 
-interface OrderItem {
-  id: number;
-  product: string;
-  quantity: number;
+interface StepProps {
+  title: string;
+  demo: string;
+  react: string;
+  svelte: string;
+  example: ReactNode;
+  children: ReactNode;
 }
-
-interface Order {
-  id: number;
-  customer: string;
-  placedAt: string;
-  status: "paid" | "refunded";
-  total: number;
-  refundReason?: string;
-  items: OrderItem[];
-}
-
-const orderSchema: TableSchema = {
-  type: "object",
-  properties: {
-    id: { type: "integer", title: "Order" },
-    customer: { type: "string" },
-    placedAt: { type: "string", format: "date" },
-    status: {
-      oneOf: [
-        { const: "paid", title: "Paid" },
-        { const: "refunded", title: "Refunded" },
-      ],
-    },
-    total: { type: "number" },
-    refundReason: { type: "string" },
-  },
-};
-
-const orderUi: UiSchema<Order> = {
-  sort: { key: "customer", direction: "asc" },
-  columns: {
-    id: { width: 90 },
-    customer: { rowSpan: "auto" },
-    total: { format: { type: "number", style: "currency", currency: "USD" } },
-    refundReason: { visibleWhen: { field: "status", equals: "refunded" } },
-    actions: { title: "Actions", cell: "actions", width: 120 },
-  },
-};
-
-const itemSchema: TableSchema = {
-  type: "object",
-  properties: {
-    id: { type: "integer", title: "Item" },
-    product: { type: "string" },
-    quantity: { type: "integer" },
-  },
-};
-
-const createOrders = (count: number): Order[] =>
-  Array.from({ length: count }, (_, i) => ({
-    id: i + 1,
-    customer: ["Acme", "Globex", "Initech", "Umbrella"][i % 4],
-    placedAt: `2026-0${(i % 9) + 1}-15`,
-    status: i % 5 === 0 ? "refunded" : "paid",
-    total: ((i * 37) % 900) + 20,
-    refundReason: i % 5 === 0 ? "Damaged" : undefined,
-    items: [
-      { id: 1, product: "Keyboard", quantity: (i % 3) + 1 },
-      { id: 2, product: "Mouse", quantity: (i % 2) + 1 },
-    ],
-  }));
-
-const SCHEMA_CODE = `const schema = {
-  type: "object",
-  properties: {
-    id: { type: "integer", title: "Order" },
-    customer: { type: "string" },
-    placedAt: { type: "string", format: "date" },
-    status: {
-      oneOf: [
-        { const: "paid", title: "Paid" },
-        { const: "refunded", title: "Refunded" },
-      ],
-    },
-    total: { type: "number" },
-    refundReason: { type: "string" },
-  },
-};
-
-const uiSchema = {
-  sort: { key: "customer", direction: "asc" },
-  columns: {
-    id: { width: 90 },
-    customer: { rowSpan: "auto" },
-    total: { format: { type: "number", style: "currency", currency: "USD" } },
-    refundReason: { visibleWhen: { field: "status", equals: "refunded" } },
-    actions: { title: "Actions", cell: "actions", width: 120 },
-  },
-};
-
-const itemSchema = {
-  type: "object",
-  properties: {
-    id: { type: "integer", title: "Item" },
-    product: { type: "string" },
-    quantity: { type: "integer" },
-  },
-};`;
-
-const REACT_CODE = `const [orders, setOrders] = useState(initialOrders);
-const remove = (id) => setOrders((all) => all.filter((order) => order.id !== id));
-
-<STable
-  schema={schema}
-  uiSchema={uiSchema}
-  data={orders}
-  height={420}
-  cells={{
-    actions: ({ row }) => <button onClick={() => remove(row.id)}>Remove</button>,
-  }}
-  detail={{
-    render: (order) => <STable schema={itemSchema} data={order.items} height={132} />,
-  }}
-/>`;
-
-const SVELTE_CODE = `<script>
-  let orders = $state.raw(initialOrders);
-  const remove = (id) => (orders = orders.filter((order) => order.id !== id));
-</script>
-
-{#snippet actions({ row })}
-  <button onclick={() => remove(row.id)}>Remove</button>
-{/snippet}
-
-{#snippet items(order)}
-  <STable schema={itemSchema} data={order.items} height={132} />
-{/snippet}
-
-<STable
-  schema={schema}
-  uiSchema={uiSchema}
-  data={orders}
-  height={420}
-  cells={{ actions }}
-  detail={{ render: items }}
-/>`;
-
-const SPAN_CODE = `columns: {
-  team: { rowSpan: "auto" },                  // merge neighbouring equal values
-  note: { colSpan: { field: "noteWidth" } },  // read the span from the row
-  name: { colSpan: (row) => (row.isTotal ? 3 : 1) },
-}`;
-
-const DETAIL_CODE = `const [open, setOpen] = useState([]);
-
-<STable
-  schema={schema}
-  data={orders}
-  expanded={open}
-  onExpandedChange={setOpen}
-  detail={{
-    single: true,                               // one open row at a time
-    canExpand: (order) => order.items.length > 0,
-    render: (order) => <OrderItems order={order} />,
-  }}
-/>`;
 
 const SERVER_SORT_CODE = `<STable
   schema={schema}
@@ -184,7 +54,7 @@ const PROPS: PropRow[] = [
   { name: "cells", type: "Record<string, CellRenderer<T>>", description: "Custom cells by name: functions or components in React, snippets in Svelte." },
   { name: "rowKey", type: "string | (row, index) => string | number", defaultValue: '"id"', description: "Unique identity of a row. Open rows and cell state follow it when sorting. Falls back to the position when the field is missing." },
   { name: "rowProps", type: "(row, index) => div attributes", description: "Class, style, events and other attributes for a row." },
-  { name: "detail", type: "RowDetail<T>", description: "Makes rows expandable: render, height, canExpand and single." },
+  { name: "detail", type: "RowDetail<T>", description: "Makes rows expandable. See the settings below." },
   { name: "expanded / onExpandedChange", type: "(string | number)[]", description: "Control which rows are open, by row key." },
   { name: "sort / onSortChange", type: "SortState | null", description: "Control sorting. null means unsorted." },
   { name: "manualSort", type: "boolean", defaultValue: "false", description: "Keep data in the order given, for rows sorted by a server." },
@@ -192,10 +62,20 @@ const PROPS: PropRow[] = [
   { name: "headerHeight", type: "number", defaultValue: "50", description: "Header height in px." },
 ];
 
+const DETAIL_PROPS: PropRow[] = [
+  { name: "render", type: "(row, index, data) => content", required: true, description: "What the panel shows. A function in React, a snippet in Svelte. data is the result of load." },
+  { name: "load", type: "(row) => data | Promise", description: "Fetches the data for one row when it opens. Every row needs a unique id or a rowKey." },
+  { name: "renderStatus", type: "({ status, error, retry }) => content", description: "Replaces the built-in loading and error messages." },
+  { name: "height", type: "number | (row) => number", defaultValue: "measured", description: "Fixed panel height in px. The content scrolls if it is taller." },
+  { name: "canExpand", type: "(row) => boolean", description: "Return false for rows with nothing to open." },
+  { name: "single", type: "boolean", defaultValue: "false", description: "Keep at most one row open." },
+  { name: "animated", type: "boolean", defaultValue: "true", description: "Slide open and closed. Always off for users who ask their system for reduced motion." },
+];
+
 const COLUMN_PROPS: PropRow[] = [
   { name: "title", type: "string", description: "Header text. Defaults to the schema title, then to a readable form of the key." },
   { name: "width / minWidth / maxWidth", type: "number", defaultValue: "150 / 50 / —", description: "Column width and resize limits in px." },
-  { name: "align", type: '"left" | "center" | "right"', description: "Numbers default to right, everything else to left." },
+  { name: "align", type: '"left" | "center" | "right"', defaultValue: "left", description: "Alignment of the header and cells." },
   { name: "hidden", type: "boolean", defaultValue: "false", description: "Leave the column out. It can still be sorted by." },
   { name: "format", type: "name | options | (value, row) => string", description: '"text", "number", "date" or "datetime", or an object with a type plus Intl options.' },
   { name: "cell / cellOptions", type: "string | renderer / object", description: "Custom cell and the options passed to it." },
@@ -208,117 +88,154 @@ const COLUMN_PROPS: PropRow[] = [
   { name: "className / style", type: "string / style", description: "Applied to every cell in the column." },
 ];
 
-const OrdersTable = () => {
-  const [orders, setOrders] = useState(() => createOrders(1000));
-  const remove = (id: number) =>
-    setOrders((current) => current.filter((order) => order.id !== id));
-
-  return (
-    <STable
-      schema={orderSchema}
-      uiSchema={orderUi}
-      data={orders}
-      height={420}
-      cells={{
-        actions: ({ row }) => <button onClick={() => remove(row.id)}>Remove</button>,
-      }}
-      detail={{
-        render: (order) => <STable schema={itemSchema} data={order.items} height={132} />,
-      }}
+const Step = ({ title, demo, react, svelte, example, children }: StepProps) => (
+  <section className="section">
+    <div className="prose">
+      <h2>{title}</h2>
+      {children}
+    </div>
+    <div style={{ margin: "16px 0" }}>
+      <DemoFrame title={demo}>
+        <Preview>{example}</Preview>
+      </DemoFrame>
+    </div>
+    <CodeTabs
+      tabs={[
+        { label: "React", code: react.trim(), filename: "Example.tsx" },
+        { label: "Svelte", code: svelte.trim(), filename: "Example.svelte" },
+      ]}
     />
-  );
-};
+  </section>
+);
 
 const Schema = () => (
   <>
     <PageHeader
       eyebrow="Guide"
       title="Tables from a schema"
-      lead="STable builds the whole table from a JSON Schema: columns, formatting, sorting, merged cells, custom cells and expandable rows. If you know react-jsonschema-form, it is the same idea for tables."
+      lead="STable builds the whole table from a JSON Schema. If you know react-jsonschema-form, it is the same idea for tables. Start with the first example and add only what you need."
     />
 
-    <section className="section">
-      <DemoFrame title="Orders" description="1,000 rows. Click a header to sort, or a row to open its items">
-        <Preview>
-          <OrdersTable />
-        </Preview>
-      </DemoFrame>
-    </section>
-
-    <div className="prose section">
-      <h2>Describe the data, then the display</h2>
+    <Step title="1. Start with a schema" demo="Schema and data" react={basicReact} svelte={basicSvelte} example={<BasicExample />}>
       <p>
-        <code>schema</code> says what a row contains. <code>uiSchema</code> says
-        how to show it, and is optional. Keep both outside your component so they
-        are not rebuilt on every render.
+        <code>schema</code> describes one row, and <code>data</code> is your
+        list. Every property becomes a sortable column. Titles come from the
+        keys, and dates and booleans are formatted for you.
       </p>
-      <CodeBlock code={SCHEMA_CODE} filename="schema.ts" />
-      <CodeTabs
-        tabs={[
-          { label: "React", code: REACT_CODE, filename: "Orders.tsx" },
-          { label: "Svelte", code: SVELTE_CODE, filename: "Orders.svelte" },
-        ]}
-      />
+    </Step>
 
-      <h2>Columns</h2>
+    <Step title="2. Choose how columns look" demo="Order, titles, formats and hidden columns" react={columnsReact} svelte={columnsSvelte} example={<ColumnsExample />}>
+      <p>
+        <code>uiSchema</code> controls the display, so <code>schema</code> can
+        stay exactly as your backend sends it.
+      </p>
       <ul>
         <li>
-          Every property becomes a column. Nested objects become one column per
-          field, with keys such as <code>address.city</code>.
+          <code>order</code> lists column keys. <code>"*"</code> stands for
+          every other column.
         </li>
         <li>
-          Settings with a <code>cell</code> or <code>value</code> that are not in
-          the schema add an extra column, such as <code>actions</code> above.
+          <code>visibleWhen</code> leaves a cell blank unless another field
+          matches.
         </li>
         <li>
-          <code>order: ["id", "*", "status"]</code> sets the order.{" "}
-          <code>"*"</code> stands for every other column.
-        </li>
-        <li>
-          Dates, booleans, lists and <code>oneOf</code> titles are formatted for
-          you.
+          Fields of a nested object use a path as their key, such as{" "}
+          <code>"address.city"</code>.
         </li>
       </ul>
+    </Step>
 
-      <h2>Custom cells and action buttons</h2>
+    <Step title="3. Sorting" demo="Sorted by priority to begin with" react={sortingReact} svelte={sortingSvelte} example={<SortingExample />}>
+      <p>
+        Clicking a header goes from ascending to descending to unsorted. Set the
+        first sort with <code>sort</code>, a custom order with{" "}
+        <code>compare</code>, and turn a column off with{" "}
+        <code>sortable: false</code>. Empty values always come last.
+      </p>
+    </Step>
+
+    <Step title="4. Custom cells and action buttons" demo="A badge and two buttons" react={actionsReact} svelte={actionsSvelte} example={<ActionsExample />}>
       <p>
         Set <code>cell</code> to a name and pass the matching renderer in{" "}
-        <code>cells</code>. It receives <code>value</code>, <code>text</code>{" "}
-        (the formatted value), <code>row</code>, <code>index</code>,{" "}
-        <code>column</code> and <code>options</code>. Because the schema only
-        holds a name, it can come from your backend as plain JSON.
+        <code>cells</code>, like a custom widget. It receives <code>value</code>
+        , <code>text</code>, <code>row</code>, <code>index</code>,{" "}
+        <code>column</code> and <code>options</code>. A column that is not in the
+        schema, such as <code>actions</code>, is added at the end.
       </p>
+    </Step>
 
-      <h2>Sorting</h2>
+    <Step title="5. Merged cells" demo="Merged regions and total rows" react={mergedCellsReact} svelte={mergedCellsSvelte} example={<MergedCellsExample />}>
       <p>
-        Clicking a header goes from ascending to descending to unsorted. For
-        sorting on a server, control it yourself:
+        <code>rowSpan: "auto"</code> merges neighbouring rows with the same
+        value, after sorting. Both spans also accept a number, a function, or{" "}
+        <code>{'{ field: "span" }'}</code> to read the number from the row. An
+        automatic merge also ends where an automatic merge to its left ends,
+        which keeps groups inside their parent group.
       </p>
-      <CodeBlock code={SERVER_SORT_CODE} filename="Server sorting" />
+    </Step>
 
-      <h2>Merged cells</h2>
-      <CodeBlock code={SPAN_CODE} filename="uiSchema" />
+    <Step title="6. A table inside a row" demo="Click a row to open its items" react={nestedTableReact} svelte={nestedTableSvelte} example={<NestedTableExample />}>
       <p>
-        Spans are worked out after sorting, so <code>"auto"</code> always merges
-        what is next to each other on screen. An automatic merge also ends where
-        an automatic merge to its left ends, which keeps groups inside their
-        parent group. Merges can be any height without raising{" "}
-        <code>overscan</code>.
+        <code>detail</code> slides open a panel below a row, holding another
+        table or anything else. <code>render</code> receives the row, so pass it
+        that row's own array, or look one up by id, such as{" "}
+        <code>itemsByOrder[order.id]</code>. Clicks on buttons, links and inputs do not toggle it. The
+        panel fills the visible width and is as tall as its content unless you
+        set <code>height</code>. Leave out <code>single</code> to allow several
+        open rows.
       </p>
-
-      <h2>Expandable rows</h2>
-      <p>
-        Pass <code>detail</code> to open a panel below a row, holding another
-        table or anything else. Clicking the row or its arrow toggles it; clicks
-        on buttons, links and inputs do not. The panel is as tall as its content
-        unless you set <code>height</code>. A table inside it fills the width;
-        set <code>{"fullWidth={false}"}</code> on it to opt out.
-      </p>
-      <CodeBlock code={DETAIL_CODE} filename="Controlled, one at a time" />
       <Callout variant="info">
         A panel is removed while it is scrolled out of view, like any other row.
         Keep state you need to preserve, such as unsaved input, outside it.
       </Callout>
+    </Step>
+
+    <Step title="7. Load a row's table from an API" demo="Each customer's orders load when you open the row" react={loadFromApiReact} svelte={loadFromApiSvelte} example={<LoadFromApiExample />}>
+      <p>
+        Add <code>load</code> to fetch the data for one row by its id. The result
+        is the third argument of <code>render</code>.
+      </p>
+      <ul>
+        <li>
+          The result belongs to the row's <code>id</code> (or your{" "}
+          <code>rowKey</code>), so it stays with its row while sorting and
+          scrolling.
+        </li>
+        <li>
+          It loads once each time a row opens. Reopening a row shows the previous
+          result while it refreshes.
+        </li>
+        <li>
+          Loading and error messages, with a retry button, are built in. Replace
+          them with <code>renderStatus</code>, which receives{" "}
+          <code>status</code>, <code>error</code> and <code>retry</code>.
+        </li>
+      </ul>
+    </Step>
+
+    <Step title="8. Everything together" demo="1,000 orders" react={completeReact} svelte={completeSvelte} example={<CompleteExample />}>
+      <p>
+        Sorting, merged customers, a conditional column, an action button,
+        resizable columns and nested tables in one virtualized table.
+      </p>
+    </Step>
+
+    <div className="prose section">
+      <h2>Tips</h2>
+      <ul>
+        <li>
+          Keep <code>schema</code> and <code>uiSchema</code> outside your
+          component so they are not rebuilt on every render.
+        </li>
+        <li>
+          Rows are identified by <code>id</code>. Set <code>rowKey</code> if
+          yours use another field, so open rows follow their row when sorting.
+        </li>
+        <li>
+          To sort on a server, control the sort and set <code>manualSort</code>:
+        </li>
+      </ul>
+      <CodeBlock code={SERVER_SORT_CODE} filename="Server sorting" />
 
       <h2>STable props</h2>
       <p>
@@ -328,6 +245,12 @@ const Schema = () => (
         <a href="#/api">Table</a>.
       </p>
       <PropsTable rows={PROPS} />
+
+      <h2>Expandable row settings</h2>
+      <p>
+        Set in <code>detail</code>.
+      </p>
+      <PropsTable rows={DETAIL_PROPS} />
 
       <h2>Column settings</h2>
       <p>

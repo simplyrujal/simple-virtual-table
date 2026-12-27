@@ -95,7 +95,7 @@ const FEATURES = [
   {
     icon: ArrowRightIcon,
     title: "Expandable rows",
-    body: "Open a panel below any row, with a nested table or your own content. Its height is measured for you.",
+    body: "Slide open a panel below any row, with a nested table or your own content. Load its data from an API by row id.",
   },
   {
     icon: BoltIcon,
@@ -191,7 +191,7 @@ const Home = () => (
     <section className="hero">
       <span className="badge">
         <BoltIcon width={13} height={13} />
-        React 19 &amp; Svelte 5 · v2.3.0
+        React 19 &amp; Svelte 5 · v2.4.0
       </span>
       <h1>
         Virtual tables that stay{" "}

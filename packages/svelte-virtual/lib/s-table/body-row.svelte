@@ -58,7 +58,7 @@
         {/if}
       </Td>
     {:else if column}
-      <BodyCell {column} {placed} row={rows[placed.owner] as T} {index} {headerHeight} />
+      <BodyCell {column} {placed} row={rows[placed.owner] as T} {index} {rowHeight} {headerHeight} />
     {/if}
   {/each}
 </Tr>

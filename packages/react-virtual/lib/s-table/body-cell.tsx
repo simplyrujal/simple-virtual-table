@@ -11,6 +11,7 @@ interface IProps<T> {
   /** Row that fills the cell. */
   row: T;
   index: number;
+  rowHeight: number;
   headerHeight: number;
   /** Assigned by `Tr`. */
   colIndex?: number;
@@ -22,6 +23,7 @@ const BodyCell = <T,>({
   placed,
   row,
   index,
+  rowHeight,
   headerHeight,
   colIndex,
   colSpan,
@@ -40,20 +42,27 @@ const BodyCell = <T,>({
     );
   }
 
-  // `sticky` keeps the content of a tall merged cell on screen. It needs
+  // `sticky` keeps the content on screen: it starts level with the first row and
+  // follows the scroll to the end of the merge. It needs
   // `overflow: clip` because `hidden` would stop it from working.
   return (
     <Td
       colIndex={colIndex}
       colSpan={colSpan}
       className={className}
-      style={{ ...base, overflow: "clip", ...style }}
+      style={{
+        ...base,
+        alignItems: "flex-start",
+        padding: "0 16px",
+        overflow: "clip",
+        ...style,
+      }}
     >
       <div
         style={{
           position: "sticky",
           top: headerHeight,
-          bottom: 0,
+          height: rowHeight,
           display: "flex",
           alignItems: "center",
           minWidth: 0,

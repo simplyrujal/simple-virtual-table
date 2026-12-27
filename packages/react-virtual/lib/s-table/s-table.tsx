@@ -5,6 +5,7 @@ import Tbody from "../table/tbody";
 import Thead from "../table/thead";
 import BodyRow from "./body-row";
 import { resolveColumns } from "./columns";
+import DetailContent from "./detail-content";
 import DetailPanel from "./detail-panel";
 import { expandColumn, rowKeyOf } from "./expand";
 import { renderHeaderCells } from "./header-cells";
@@ -90,7 +91,7 @@ const STable = <T,>(props: STableProps<T>) => {
     manualSort,
     locale,
   });
-  const { openRows, extraHeights, offsets, toggle, measure } = useExpansion({
+  const { openRows, expanded, extraHeights, offsets, loader, toggle, measure } = useExpansion({
     rows,
     rowHeight,
     rowKey,
@@ -103,13 +104,22 @@ const STable = <T,>(props: STableProps<T>) => {
   const renderDetail = (index: number) => {
     const key = openRows.get(index);
     if (!detail || key === undefined) return null;
+    const { height } = detail;
     return (
       <DetailPanel
         top={offsets.top(index) + rowHeight}
         height={extraHeights.get(index) ?? 0}
-        onMeasure={detail.height === undefined ? (next) => measure(key, next) : undefined}
+        fixedHeight={typeof height === "function" ? height(rows[index]) : height}
+        onMeasure={height === undefined ? (next) => measure(key, next) : undefined}
       >
-        {detail.render(rows[index], index)}
+        <DetailContent
+          detail={detail}
+          row={rows[index]}
+          index={index}
+          id={key}
+          isOpen={expanded.has(key)}
+          loader={loader}
+        />
       </DetailPanel>
     );
   };
@@ -130,7 +140,7 @@ const STable = <T,>(props: STableProps<T>) => {
             headerHeight={headerHeight}
             attributes={rowProps?.(row, index)}
             expandable={detail !== undefined && (detail.canExpand?.(row) ?? true)}
-            expanded={openRows.has(index)}
+            expanded={expanded.has(key)}
             onToggle={() => toggle(key)}
           />
           {renderDetail(index)}

@@ -65,6 +65,7 @@ const BodyRow = <T,>({
             placed={placed}
             row={rows[owner]}
             index={index}
+            rowHeight={rowHeight}
             headerHeight={headerHeight}
           />
         );

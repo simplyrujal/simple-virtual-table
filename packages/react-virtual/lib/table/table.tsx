@@ -31,6 +31,8 @@ export interface StoreState {
   scrollTop: number;
   headerHeight: number;
   contentWidth: number;
+  /** Visible width. Known only while a row is expanded or `fullWidth` is on. */
+  viewportWidth: number;
   columnWidths: number[];
   columnCount: number;
   rowSpans: SpanCell[];
@@ -50,7 +52,7 @@ export interface TableStore {
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => StoreState;
   setScrollTop: (scrollTop: number) => void;
-  setAvailableWidth: (width: number) => void;
+  setViewportWidth: (width: number, fill: boolean) => void;
   setColumnWidths: (widths: number[], maxWidths: (number | undefined)[]) => void;
   setColumnWidth: (index: number, width: number) => void;
   setHeaderHeight: (height: number) => void;
@@ -156,6 +158,7 @@ const createTableStore = (): TableStore => {
     scrollTop: 0,
     headerHeight: 0,
     contentWidth: 0,
+    viewportWidth: 0,
     columnWidths: [],
     columnCount: 0,
     rowSpans: [],
@@ -189,9 +192,11 @@ const createTableStore = (): TableStore => {
     getSnapshot: () => state,
     setScrollTop: (scrollTop) => setState({ scrollTop }),
     setHeaderHeight: (headerHeight) => setState({ headerHeight }),
-    setAvailableWidth: (width) => {
-      if (width === availableWidth) return;
-      availableWidth = width;
+    setViewportWidth: (viewportWidth, fill) => {
+      setState({ viewportWidth });
+      const nextAvailable = fill ? viewportWidth : 0;
+      if (nextAvailable === availableWidth) return;
+      availableWidth = nextAvailable;
       applyWidths();
     },
     setColumnWidths: (widths, maxWidths) => {
@@ -255,17 +260,19 @@ const Table = ({
   const inheritedFullWidth = useContext(FullWidthContext);
   const fullWidth = fullWidthProp ?? inheritedFullWidth;
 
+  const needsWidth = fullWidth || (extraHeights?.size ?? 0) > 0;
+
   useLayoutEffect(() => {
-    if (!fullWidth || !containerRef.current) return;
+    if (!needsWidth || !containerRef.current) return;
     const observer = new ResizeObserver(([entry]) =>
-      store.setAvailableWidth(Math.floor(entry.contentRect.width))
+      store.setViewportWidth(Math.floor(entry.contentRect.width), fullWidth)
     );
     observer.observe(containerRef.current);
     return () => {
       observer.disconnect();
-      store.setAvailableWidth(0);
+      store.setViewportWidth(0, false);
     };
-  }, [fullWidth, store]);
+  }, [needsWidth, fullWidth, store]);
 
   const offsets = useMemo(
     () => createOffsets(rowHeight, extraHeights),

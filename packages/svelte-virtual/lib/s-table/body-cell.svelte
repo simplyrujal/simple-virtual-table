@@ -10,6 +10,7 @@
     placed,
     row,
     index,
+    rowHeight,
     headerHeight,
   }: {
     column: Column<T>;
@@ -17,18 +18,20 @@
     /** Row that fills the cell. */
     row: T;
     index: number;
+    rowHeight: number;
     headerHeight: number;
   } = $props();
 
   const canMerge = $derived(column.ui.rowSpan !== undefined);
 
-  // `sticky` keeps the content of a tall merged cell on screen. It needs
+  // `sticky` keeps the content on screen: it starts level with the first row and
+  // follows the scroll to the end of the merge. It needs
   // `overflow: clip` because `hidden` would stop it from working.
   const style = $derived(
     [
       `justify-content:${JUSTIFY[column.align]}`,
       placed.owner !== index && `background-color:${stripeColor(placed.owner)}`,
-      canMerge && "overflow:clip",
+      canMerge && "align-items:flex-start;padding:0 16px;overflow:clip",
       column.ui.style,
     ]
       .filter(Boolean)
@@ -39,7 +42,7 @@
 <Td colIndex={placed.col} colSpan={placed.colSpan} class={column.ui.className} {style}>
   {#if canMerge}
     <div
-      style="position:sticky;top:{headerHeight}px;bottom:0;display:flex;align-items:center;min-width:0"
+      style="position:sticky;top:{headerHeight}px;height:{rowHeight}px;box-sizing:border-box;display:flex;align-items:center;min-width:0"
     >
       <CellContent {column} {row} index={placed.owner} />
     </div>

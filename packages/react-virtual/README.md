@@ -136,6 +136,9 @@ const remove = (id) => setOrders((all) => all.filter((order) => order.id !== id)
   `colSpan` also take a number, `{ field: "span" }` or a function.
 - **Expandable rows:** `detail` opens a panel below the row, such as a nested table. Its height is
   measured for you, and tables inside it fill the width unless you set `fullWidth={false}`. Add `single: true` to keep one row open at a time.
+- **Data for an expanded row:** use the row's own array in `render`, or fetch it by id with
+  `load: (order) => fetchItems(order.id)` and read it from the third argument of `render`. Loading and
+  error messages are built in. Panels slide open; set `animated: false` to turn that off.
 - **Row identity:** rows are identified by `id`. Set `rowKey` if yours use another field.
 
 All props and column settings are in the

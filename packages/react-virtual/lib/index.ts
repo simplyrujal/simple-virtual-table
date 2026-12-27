@@ -22,6 +22,7 @@ export type {
   ColumnFormat,
   ColumnSpan,
   ColumnUi,
+  DetailStatus,
   RowDetail,
   RowKey,
   SortDirection,

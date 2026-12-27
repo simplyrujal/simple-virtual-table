@@ -1,6 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createOffsets } from "../table/offsets";
-import { ESTIMATED_DETAIL_HEIGHT, rowKeyOf, toggleKey } from "./expand";
+import { createDetailLoader } from "./detail-loader";
+import { findOpenRows, shownHeights, targetHeights, toggleKey } from "./expand";
+import {
+  createHeightAnimator,
+  type DetailHeight,
+  type ShownHeights,
+} from "./height-animator";
 import type { RowDetail, RowKey } from "./types";
 
 interface ExpansionOptions<T> {
@@ -12,7 +18,20 @@ interface ExpansionOptions<T> {
   onExpandedChange?: (expanded: RowKey[]) => void;
 }
 
-const NONE: readonly RowKey[] = [];
+const NO_KEYS: readonly RowKey[] = [];
+
+const useAnimatedHeights = () => {
+  const [shown, setShown] = useState<ShownHeights | null>(null);
+  const [animator] = useState(() => createHeightAnimator(setShown));
+  useEffect(() => animator.stop, [animator]);
+  return { shown, animator };
+};
+
+const useDetailLoader = (expanded: ReadonlySet<RowKey>) => {
+  const [loader] = useState(createDetailLoader);
+  useEffect(() => loader.keepOpen(expanded), [loader, expanded]);
+  return loader;
+};
 
 export const useExpansion = <T,>({
   rows,
@@ -22,38 +41,36 @@ export const useExpansion = <T,>({
   expanded: controlled,
   onExpandedChange,
 }: ExpansionOptions<T>) => {
-  const [chosen, setChosen] = useState<readonly RowKey[]>(NONE);
+  const [chosen, setChosen] = useState(NO_KEYS);
   const [measured, setMeasured] = useState<ReadonlyMap<RowKey, number>>(() => new Map());
-  const expanded = detail ? (controlled ?? chosen) : NONE;
-  const canExpand = detail?.canExpand;
-  const height = detail?.height;
+  const { shown, animator } = useAnimatedHeights();
+  const expandedKeys = detail ? (controlled ?? chosen) : NO_KEYS;
+  const expanded = useMemo(() => new Set(expandedKeys), [expandedKeys]);
+  const loader = useDetailLoader(expanded);
 
-  const openRows = useMemo(() => {
-    const open = new Map<number, RowKey>();
-    if (expanded.length === 0) return open;
-    const keys = new Set(expanded);
-    rows.forEach((row, index) => {
-      const key = rowKeyOf(row, index, rowKey);
-      if (keys.has(key) && (canExpand?.(row) ?? true)) open.set(index, key);
-    });
-    return open;
-  }, [rows, rowKey, expanded, canExpand]);
+  const closing = shown?.closing ?? NO_KEYS;
+  const { canExpand, height, animated = true } = detail ?? {};
+  const openRows = useMemo(
+    () => findOpenRows(rows, rowKey, detail, new Set([...expandedKeys, ...closing])),
+    [rows, rowKey, canExpand, expandedKeys, closing]
+  );
+  const targets = useMemo<Map<RowKey, DetailHeight>>(
+    () => targetHeights(rows, openRows, expanded, height, measured),
+    [rows, openRows, expanded, height, measured]
+  );
+  useLayoutEffect(() => animator.update(targets, animated), [animator, targets, animated]);
 
-  const extraHeights = useMemo(() => {
-    const heightOf = (index: number, key: RowKey): number => {
-      if (typeof height === "function") return height(rows[index]);
-      return height ?? measured.get(key) ?? ESTIMATED_DETAIL_HEIGHT;
-    };
-    return new Map([...openRows].map(([index, key]) => [index, heightOf(index, key)]));
-  }, [openRows, rows, height, measured]);
-
+  const extraHeights = useMemo(
+    () => shownHeights(openRows, targets, shown),
+    [openRows, targets, shown]
+  );
   const offsets = useMemo(
     () => createOffsets(rowHeight, extraHeights),
     [rowHeight, extraHeights]
   );
 
   const toggle = (key: RowKey) => {
-    const next = toggleKey(expanded, key, detail?.single);
+    const next = toggleKey(expandedKeys, key, detail?.single);
     setChosen(next);
     onExpandedChange?.(next);
   };
@@ -63,5 +80,5 @@ export const useExpansion = <T,>({
       current.get(key) === next ? current : new Map(current).set(key, next)
     );
 
-  return { openRows, extraHeights, offsets, toggle, measure };
+  return { openRows, expanded, extraHeights, offsets, loader, toggle, measure };
 };

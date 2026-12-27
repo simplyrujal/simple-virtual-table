@@ -44,6 +44,7 @@ export interface TableContext {
   readonly headerHeight: number;
   readonly resizable: boolean;
   readonly contentWidth: number;
+  readonly viewportWidth: number;
   readonly prefixWidths: number[];
   readonly columnCount: number;
   readonly getCellSpan: GetCellSpan | undefined;

@@ -50,7 +50,8 @@
     resized: false,
   });
   let contentRect = $state.raw<DOMRectReadOnly>();
-  const availableWidth = $derived(fullWidth ? Math.floor(contentRect?.width ?? 0) : 0);
+  const viewportWidth = $derived(Math.floor(contentRect?.width ?? 0));
+  const availableWidth = $derived(fullWidth ? viewportWidth : 0);
   const columnWidths = $derived(fillWidths(sizing, availableWidth));
 
   const offsets = $derived(createOffsets(rowHeight, extraHeights));
@@ -86,6 +87,9 @@
     },
     get resizable() {
       return resizable;
+    },
+    get viewportWidth() {
+      return viewportWidth;
     },
     get contentWidth() {
       return contentWidth;

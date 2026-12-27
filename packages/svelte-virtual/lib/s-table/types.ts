@@ -40,8 +40,24 @@ export interface TableSchema extends Partial<Record<IgnoredKeyword, unknown>> {
 
 export type RowKey = string | number;
 
+export interface DetailStatus {
+  status: "loading" | "error";
+  error?: unknown;
+  retry: () => void;
+}
+
 export interface RowDetail<T> {
-  render: Snippet<[row: T, index: number]>;
+  /** `data` is what `load` returned for this row. */
+  render: Snippet<[row: T, index: number, data: any]>;
+  /**
+   * Fetches the data for one row, such as an API call using its id. Runs when
+   * the row opens; the result stays with that row while it sorts and scrolls.
+   */
+  load?: (row: T) => unknown;
+  /** Replaces the default loading and error messages. */
+  renderStatus?: Snippet<[state: DetailStatus]>;
+  /** Slide open and closed. Defaults to `true`. */
+  animated?: boolean;
   /** Panel height in px. Measured from the content when omitted. */
   height?: number | ((row: T) => number);
   /** Rows that return `false` have nothing to open. */

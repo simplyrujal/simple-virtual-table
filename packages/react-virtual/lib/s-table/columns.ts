@@ -92,7 +92,7 @@ const createColumn = <T>(
     sortId: JSON.stringify([key, kind, ui.visibleWhen, labels && [...labels]]),
     kind,
     labelled: labels !== null,
-    align: ui.align ?? (kind === "number" && !labels ? "right" : "left"),
+    align: ui.align ?? "left",
     ui,
     cell: findCell(ui, cells),
     isVisible,

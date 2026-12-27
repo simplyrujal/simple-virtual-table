@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-  import type { ComponentProps } from "svelte";
+  import { onMount, type ComponentProps } from "svelte";
   import Table from "../table/table.svelte";
   import Tbody from "../table/tbody.svelte";
   import Th from "../table/th.svelte";
@@ -7,13 +7,18 @@
   import { createOffsets } from "../table/offsets";
   import BodyRow from "./body-row.svelte";
   import { resolveColumns } from "./columns";
+  import DetailContent from "./detail-content.svelte";
+  import { createDetailLoader } from "./detail-loader";
   import DetailPanel from "./detail-panel.svelte";
   import {
-    ESTIMATED_DETAIL_HEIGHT,
     expandColumn,
+    findOpenRows,
     rowKeyOf,
+    shownHeights,
+    targetHeights,
     toggleKey,
   } from "./expand";
+  import { createHeightAnimator, type ShownHeights } from "./height-animator";
   import { DEFAULT_WIDTH, indexRange, JUSTIFY } from "./layout";
   import { createMergeModel, separateCells } from "./merge";
   import SortButton from "./sort-button.svelte";
@@ -98,31 +103,29 @@
 
   let chosenExpanded = $state.raw<readonly RowKey[]>([]);
   let measured = $state.raw<ReadonlyMap<RowKey, number>>(new Map());
-  const expanded = $derived(detail ? (controlledExpanded ?? chosenExpanded) : []);
+  let shown = $state.raw<ShownHeights | null>(null);
+  const animator = createHeightAnimator((next) => (shown = next));
+  const loader = createDetailLoader();
 
-  const openRows = $derived.by(() => {
-    const open = new Map<number, RowKey>();
-    if (expanded.length === 0) return open;
-    const keys = new Set(expanded);
-    rows.forEach((row, index) => {
-      const key = rowKeyOf(row, index, rowKey);
-      if (keys.has(key) && canExpand(row)) open.set(index, key);
-    });
-    return open;
-  });
-
-  const detailHeight = (index: number, key: RowKey): number => {
-    const height = detail?.height;
-    if (typeof height === "function") return height(rows[index] as T);
-    return height ?? measured.get(key) ?? ESTIMATED_DETAIL_HEIGHT;
-  };
-  const extraHeights = $derived(
-    new Map([...openRows].map(([index, key]) => [index, detailHeight(index, key)]))
+  const expandedKeys = $derived(detail ? (controlledExpanded ?? chosenExpanded) : []);
+  const expanded = $derived(new Set(expandedKeys));
+  const closing = $derived(shown?.closing);
+  const openRows = $derived(
+    findOpenRows(rows, rowKey, detail, new Set([...expandedKeys, ...(closing ?? [])]))
   );
+  const targets = $derived(
+    targetHeights(rows, openRows, expanded, detail?.height, measured)
+  );
+  const extraHeights = $derived(shownHeights(openRows, targets, shown));
+
+  $effect(() => animator.update(targets, detail?.animated ?? true));
+  $effect(() => loader.keepOpen(expanded));
+  onMount(() => animator.stop);
+
   const offsets = $derived(createOffsets(rowHeight, extraHeights));
 
   const toggle = (key: RowKey) => {
-    const next = toggleKey(expanded, key, detail?.single);
+    const next = toggleKey(expandedKeys, key, detail?.single);
     chosenExpanded = next;
     onExpandedChange?.(next);
   };
@@ -183,18 +186,21 @@
           {headerHeight}
           attributes={rowProps?.(rows[index] as T, index)}
           expandable={canExpand(rows[index] as T)}
-          expanded={openKey !== undefined}
+          expanded={expanded.has(keyOf(index))}
           onToggle={() => toggle(keyOf(index))}
         />
         {#if detail && openKey !== undefined}
           <DetailPanel
             top={offsets.top(index) + rowHeight}
             height={extraHeights.get(index) ?? 0}
+            fixedHeight={typeof detail.height === "function"
+              ? detail.height(rows[index] as T)
+              : detail.height}
             onMeasure={detail.height === undefined
               ? (height) => measure(openKey, height)
               : undefined}
           >
-            {@render detail.render(rows[index] as T, index)}
+            <DetailContent {detail} row={rows[index] as T} {index} id={openKey} isOpen={expanded.has(openKey)} {loader} />
           </DetailPanel>
         {/if}
       {/each}

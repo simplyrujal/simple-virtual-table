@@ -1536,6 +1536,69 @@ td code {
   transition: border-color var(--transition), color var(--transition), background var(--transition);
 }
 
+.prop-jump {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.prop-docs-intro {
+  color: var(--text-soft);
+  margin-bottom: 14px;
+  max-width: 72ch;
+}
+
+.prop-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 76ch;
+  padding: 24px 0;
+  border-top: 1px solid var(--border);
+}
+
+.section,
+.prop-doc {
+  scroll-margin-top: calc(var(--topbar-h) + 12px);
+}
+
+.prop-doc-name {
+  font-size: 1.05rem;
+}
+
+.prop-doc-name code {
+  font-family: var(--font-mono);
+}
+
+.prop-doc-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.prop-doc-meta dt {
+  color: var(--text-faint);
+}
+
+.prop-doc-meta dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.prop-doc p,
+.prop-doc li {
+  color: var(--text-soft);
+  line-height: 1.65;
+}
+
+.prop-doc ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
 .jump-btn:hover {
   border-color: var(--accent);
   color: var(--accent-strong);

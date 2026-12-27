@@ -35,7 +35,8 @@ export const NAV: NavGroup[] = [
   {
     title: REFERENCE,
     items: [
-      { path: "/api", label: "API reference", group: REFERENCE },
+      { path: "/api", label: "Table props", group: REFERENCE },
+      { path: "/stable", label: "STable props", group: REFERENCE },
       { path: "/migration", label: "Migrating to v2", group: REFERENCE },
       { path: "/limitations", label: "Limitations", group: REFERENCE },
     ],

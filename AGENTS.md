@@ -160,7 +160,8 @@ This library exists to stay fast at 100k+ rows. Treat these as requirements, not
 - **The Svelte package publishes its source,** so users type-check it with their own settings. Avoid
   library features newer than ES2015 that `@tsconfig/svelte` does not include, such as `flatMap`, and
   keep it clean under `strict` and `noUncheckedIndexedAccess`.
-- **Document public changes** in both package READMEs and in `apps/docs/`. Schema examples live in
+- **Document public changes** in both package READMEs and in `apps/docs/`. Every prop has an entry in
+  `apps/docs/src/reference/{table,s-table}.tsx`. Schema examples live in
   `apps/docs/src/examples/schema/` as a `.tsx` and `.svelte` pair; the page shows those files as code.
 - **Public API is a contract.** Renaming or removing exports from `packages/*/lib/index.ts` is a
   breaking change — call it out.

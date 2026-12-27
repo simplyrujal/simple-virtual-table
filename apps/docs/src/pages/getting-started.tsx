@@ -227,7 +227,8 @@ pnpm build              # packages + apps + docs`}
           Let users drag column edges in <a href="#/resizable">Resizable columns</a>.
         </li>
         <li>
-          See full prop tables in the <a href="#/api">API reference</a>.
+          Every prop is explained in <a href="#/api">Table props</a> and{" "}
+          <a href="#/stable">STable props</a>.
         </li>
       </ul>
     </div>

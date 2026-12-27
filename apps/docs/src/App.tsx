@@ -11,6 +11,7 @@ import Resizable from "./pages/resizable";
 import Examples from "./pages/examples";
 import Svelte from "./pages/svelte";
 import Api from "./pages/api";
+import STableReference from "./pages/stable";
 import Migration from "./pages/migration";
 import Limitations from "./pages/limitations";
 
@@ -24,6 +25,7 @@ const ROUTES: Record<string, ComponentType> = {
   "/examples": Examples,
   "/svelte": Svelte,
   "/api": Api,
+  "/stable": STableReference,
   "/migration": Migration,
   "/limitations": Limitations,
 };

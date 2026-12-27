@@ -64,7 +64,7 @@ Ask before a major release, or when the argument is smaller than the changes cal
 - A new entry at the top of the version history in `apps/docs/src/pages/migration.tsx`, with upgrade
   steps if users must change anything
 - Every docs page and both package READMEs that describe something that changed, including
-  `api.tsx` for props and `limitations.tsx` for lifted limits
+  `apps/docs/src/reference/` for props and `limitations.tsx` for lifted limits
 - An example for each new feature
 
 Search for the old version number afterwards, so none is left behind by mistake.

@@ -1,6 +1,8 @@
+import type { RowOffsets } from "./offsets";
 import type { CellShape, CellSpan, SpanCell } from "./spans";
 
 export const tableContextKey = Symbol("table-context");
+export const fullWidthContextKey = Symbol("full-width-context");
 export const theadContextKey = Symbol("thead-context");
 export const tbodyContextKey = Symbol("tbody-context");
 export const trContextKey = Symbol("tr-context");
@@ -17,6 +19,7 @@ export interface CellHandle extends CellShape {
 
 export interface ThHandle extends CellHandle {
   readonly width: number;
+  readonly maxWidth: number | undefined;
 }
 
 export interface CellRegistry<T> {
@@ -28,11 +31,13 @@ export interface CellRegistry<T> {
 export interface HeaderSource {
   readonly headerHeight: number;
   readonly widths: number[];
+  readonly maxWidths: (number | undefined)[];
 }
 
 export interface TableContext {
   readonly totalData: number | undefined;
   readonly rowHeight: number;
+  readonly offsets: RowOffsets;
   readonly height: number;
   readonly overscan: number;
   readonly scrollTop: number;

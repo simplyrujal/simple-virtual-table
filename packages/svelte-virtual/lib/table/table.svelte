@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { setContext, type Snippet } from "svelte";
+  import { getContext, setContext, untrack, type Snippet } from "svelte";
   import {
+    fullWidthContextKey,
     tableContextKey,
     type GetCellSpan,
     type HeaderSource,
     type TableContext,
   } from "./context";
+  import { fillWidths, resizeColumn, type ColumnSizing } from "./fill";
+  import { createOffsets } from "./offsets";
 
   let {
     totalData = undefined,
@@ -15,7 +18,9 @@
     overscan = 5,
     containerClassName = "",
     resizable = false,
+    fullWidth = getContext<boolean | undefined>(fullWidthContextKey) ?? false,
     getCellSpan = undefined,
+    extraHeights = undefined,
     children,
   }: {
     /** Only needed when `Tbody` is not given `data`. */
@@ -26,7 +31,11 @@
     overscan?: number;
     containerClassName?: string;
     resizable?: boolean;
+    /** Stretch columns to the available width. On by default in expanded rows. */
+    fullWidth?: boolean;
     getCellSpan?: GetCellSpan;
+    /** Extra space in px to leave below a row, by row index. */
+    extraHeights?: ReadonlyMap<number, number>;
     children: Snippet;
   } = $props();
 
@@ -35,10 +44,16 @@
 
   // Keyed by value so user resizes survive until a declared width changes.
   const declaredWidths = $derived(header?.widths.join() ?? "");
-  let columnWidths = $derived(
-    declaredWidths ? declaredWidths.split(",").map(Number) : []
-  );
+  let sizing = $derived<ColumnSizing>({
+    widths: declaredWidths ? declaredWidths.split(",").map(Number) : [],
+    maxWidths: untrack(() => header?.maxWidths ?? []),
+    resized: false,
+  });
+  let contentRect = $state.raw<DOMRectReadOnly>();
+  const availableWidth = $derived(fullWidth ? Math.floor(contentRect?.width ?? 0) : 0);
+  const columnWidths = $derived(fillWidths(sizing, availableWidth));
 
+  const offsets = $derived(createOffsets(rowHeight, extraHeights));
   const contentWidth = $derived(columnWidths.reduce((sum, w) => sum + w, 0));
 
   const prefixWidths = $derived.by(() => {
@@ -53,6 +68,9 @@
     },
     get rowHeight() {
       return rowHeight;
+    },
+    get offsets() {
+      return offsets;
     },
     get height() {
       return height;
@@ -85,7 +103,7 @@
       header = next;
     },
     setColumnWidth(index, width) {
-      columnWidths = columnWidths.map((w, i) => (i === index ? width : w));
+      sizing = resizeColumn(sizing, columnWidths, index, width);
     },
   });
 
@@ -101,9 +119,10 @@
 </script>
 
 <div
+  bind:contentRect
   class={containerClassName}
   onscroll={handleScroll}
-  style="border:1px solid;border-radius:4px;max-width:100%;{customStyle};height:{height}px;width:fit-content;overflow:auto;position:relative"
+  style="border:1px solid;border-radius:4px;max-width:100%;{customStyle};height:{height}px;width:{fullWidth ? 'auto' : 'fit-content'};overflow:auto;position:relative"
 >
   {@render children()}
 </div>

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useMemo } from "react";
+import type { RowOffsets } from "./offsets";
 import { buildSpanLayout, normalizeSpan, pinnedRows } from "./spans";
 import {
   TableConfigProvider,
@@ -12,6 +13,7 @@ import {
 interface TbodyContextValue {
   contentWidth: number;
   rowHeight: number;
+  offsets: RowOffsets;
   totalData: number;
   prefixWidths: number[];
   columnCount: number;
@@ -134,7 +136,7 @@ const Tbody: TbodyComponent = <T,>(props: TbodyProps<T>) => {
     [tableConfig, totalData]
   );
 
-  const { rowHeight } = config;
+  const { rowHeight, offsets } = config;
   const startIndex = useTableStore((s) => s.startIndex, config);
   const endIndex = useTableStore((s) => s.endIndex, config);
   const contentWidth = useTableStore((s) => s.contentWidth, config);
@@ -149,8 +151,8 @@ const Tbody: TbodyComponent = <T,>(props: TbodyProps<T>) => {
   const prefixWidths = useMemo(() => buildPrefixWidths(columnWidths), [columnWidths]);
 
   const contextValue = useMemo<TbodyContextValue>(
-    () => ({ contentWidth, rowHeight, totalData, prefixWidths, columnCount, span }),
-    [contentWidth, rowHeight, totalData, prefixWidths, columnCount, span]
+    () => ({ contentWidth, rowHeight, offsets, totalData, prefixWidths, columnCount, span }),
+    [contentWidth, rowHeight, offsets, totalData, prefixWidths, columnCount, span]
   );
 
   const renderRows = (): React.ReactNode => {
@@ -174,7 +176,7 @@ const Tbody: TbodyComponent = <T,>(props: TbodyProps<T>) => {
         <div
           style={{
             position: "relative",
-            height: totalData * rowHeight,
+            height: offsets.top(totalData),
             width: "100%",
             minWidth: contentWidth,
             boxSizing: "border-box",

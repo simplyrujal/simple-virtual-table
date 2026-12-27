@@ -1,6 +1,6 @@
 {
   "name": "simple-virtual-table-svelte",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "description": "",
   "main": "./dist/index.cjs",

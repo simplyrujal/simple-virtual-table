@@ -54,17 +54,25 @@ const Thead = ({ children, style, headerHeight = 50, ...props }: IProps) => {
   const resizable = useTableResizable();
   const { setColumnWidths, setHeaderHeight } = useTableActions();
 
-  const declaredWidths = useMemo(() => {
+  const { declaredWidths, maxWidths } = useMemo(() => {
     const widths: number[] = [];
+    const maxWidths: (number | undefined)[] = [];
     React.Children.forEach(children, (child) => {
       if (!React.isValidElement(child)) return;
-      const thProps = child.props as { width?: number; colSpan?: number };
+      const thProps = child.props as {
+        width?: number;
+        maxWidth?: number;
+        colSpan?: number;
+      };
       const colSpan = Math.max(1, Math.floor(thProps.colSpan ?? 1));
       const totalWidth = thProps.width ?? 100;
       const widthPerCol = totalWidth / colSpan;
-      for (let i = 0; i < colSpan; i++) widths.push(widthPerCol);
+      for (let i = 0; i < colSpan; i++) {
+        widths.push(widthPerCol);
+        maxWidths.push(colSpan === 1 ? thProps.maxWidth : undefined);
+      }
     });
-    return widths;
+    return { declaredWidths: widths, maxWidths };
   }, [children]);
 
   // Only re-apply when the declared widths actually change value, so user
@@ -76,8 +84,8 @@ const Thead = ({ children, style, headerHeight = 50, ...props }: IProps) => {
     if (declaredWidths.length === 0) return;
     if (appliedKeyRef.current === declaredKey) return;
     appliedKeyRef.current = declaredKey;
-    setColumnWidths(declaredWidths);
-  }, [declaredKey, declaredWidths, setColumnWidths]);
+    setColumnWidths(declaredWidths, maxWidths);
+  }, [declaredKey, declaredWidths, maxWidths, setColumnWidths]);
 
   useLayoutEffect(() => {
     setHeaderHeight(headerHeight);

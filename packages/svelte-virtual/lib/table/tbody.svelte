@@ -49,17 +49,17 @@
   });
 
   const scrollTop = $derived.by(() => {
-    const max = totalData * table.rowHeight + table.headerHeight - table.height;
+    const max = table.offsets.top(totalData) + table.headerHeight - table.height;
     const clamped = Math.min(table.scrollTop, Math.max(0, max));
     return Math.max(0, clamped - table.headerHeight);
   });
   const startIndex = $derived(
-    Math.max(0, Math.floor(scrollTop / table.rowHeight) - table.overscan)
+    Math.max(0, table.offsets.rowAt(scrollTop) - table.overscan)
   );
   const endIndex = $derived(
     Math.min(
       totalData,
-      Math.ceil((scrollTop + table.height) / table.rowHeight) + table.overscan
+      table.offsets.rowAt(scrollTop + table.height) + 1 + table.overscan
     )
   );
 
@@ -131,7 +131,7 @@
 
 <div
   {...props}
-  style="position:relative;height:{totalData * table.rowHeight}px;width:100%;min-width:{table.contentWidth}px;box-sizing:border-box;{style}"
+  style="position:relative;height:{table.offsets.top(totalData)}px;width:100%;min-width:{table.contentWidth}px;box-sizing:border-box;{style}"
 >
   {#if data}
     {@const renderRow = children as unknown as Snippet<[T, number]>}

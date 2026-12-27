@@ -3,10 +3,13 @@ import React, {
   ReactNode,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
 } from "react";
+import { fillWidths, resizeColumn, type ColumnSizing } from "./fill";
+import { createOffsets, type RowOffsets } from "./offsets";
 import {
   normalizeSpan,
   resolveRowSpans,
@@ -21,6 +24,7 @@ export interface TableConfig {
   height: number;
   overscan: number;
   resizable: boolean;
+  offsets: RowOffsets;
 }
 
 export interface StoreState {
@@ -46,7 +50,8 @@ export interface TableStore {
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => StoreState;
   setScrollTop: (scrollTop: number) => void;
-  setColumnWidths: (widths: number[]) => void;
+  setAvailableWidth: (width: number) => void;
+  setColumnWidths: (widths: number[], maxWidths: (number | undefined)[]) => void;
   setColumnWidth: (index: number, width: number) => void;
   setHeaderHeight: (height: number) => void;
   registerRow: (rowIndex: number, shapes: CellShape[]) => () => void;
@@ -76,7 +81,9 @@ interface SpanSource {
 
 const TableContext = createContext<TableStore | null>(null);
 const SpanSourceContext = createContext<SpanSource>({ fallbackColumnCount: 0 });
+const FullWidthContext = createContext(false);
 const ConfigContext = createContext<TableConfig | null>(null);
+export const FullWidthProvider = FullWidthContext.Provider;
 export const TableConfigProvider = ConfigContext.Provider;
 
 export const useSpanSource = (): SpanSource => useContext(SpanSourceContext);
@@ -100,12 +107,12 @@ export const useTableConfig = (): TableConfig => {
 export const useTableResizable = (): boolean => useTableConfig().resizable;
 
 const calculateIndices = (s: StoreState, config: TableConfig) => {
-  const { rowHeight, height, overscan, totalData = 0 } = config;
-  const maxScrollTop = totalData * rowHeight + s.headerHeight - height;
+  const { offsets, height, overscan, totalData = 0 } = config;
+  const maxScrollTop = offsets.top(totalData) + s.headerHeight - height;
   const scrollTop = Math.min(s.scrollTop, Math.max(0, maxScrollTop));
   const adjustedScrollTop = Math.max(0, scrollTop - s.headerHeight);
-  const visibleStart = Math.floor(adjustedScrollTop / rowHeight);
-  const visibleEnd = Math.ceil((adjustedScrollTop + height) / rowHeight);
+  const visibleStart = offsets.rowAt(adjustedScrollTop);
+  const visibleEnd = offsets.rowAt(adjustedScrollTop + height) + 1;
   return {
     startIndex: Math.max(0, visibleStart - overscan),
     endIndex: Math.min(totalData, visibleEnd + overscan),
@@ -153,6 +160,8 @@ const createTableStore = (): TableStore => {
     columnCount: 0,
     rowSpans: [],
   };
+  let sizing: ColumnSizing = { widths: [], maxWidths: [], resized: false };
+  let availableWidth = 0;
   const listeners = new Set<() => void>();
   const rows = new Map<number, CellShape[]>();
 
@@ -163,12 +172,14 @@ const createTableStore = (): TableStore => {
     listeners.forEach((l) => l());
   };
 
-  const setColumnWidths = (columnWidths: number[]) =>
+  const applyWidths = () => {
+    const columnWidths = fillWidths(sizing, availableWidth);
     setState({
       columnWidths,
       columnCount: columnWidths.length,
       contentWidth: columnWidths.reduce((sum, w) => sum + w, 0),
     });
+  };
 
   return {
     subscribe: (l) => {
@@ -178,11 +189,18 @@ const createTableStore = (): TableStore => {
     getSnapshot: () => state,
     setScrollTop: (scrollTop) => setState({ scrollTop }),
     setHeaderHeight: (headerHeight) => setState({ headerHeight }),
-    setColumnWidths,
+    setAvailableWidth: (width) => {
+      if (width === availableWidth) return;
+      availableWidth = width;
+      applyWidths();
+    },
+    setColumnWidths: (widths, maxWidths) => {
+      sizing = { widths, maxWidths, resized: false };
+      applyWidths();
+    },
     setColumnWidth: (index, width) => {
-      const next = state.columnWidths.slice();
-      next[index] = width;
-      setColumnWidths(next);
+      sizing = resizeColumn(sizing, state.columnWidths, index, width);
+      applyWidths();
     },
     registerRow: (rowIndex, shapes) => {
       rows.set(rowIndex, shapes);
@@ -209,7 +227,11 @@ export interface TableProps {
   children: ReactNode;
   containerClassName?: string;
   resizable?: boolean;
+  /** Stretch columns to the available width. On by default in expanded rows. */
+  fullWidth?: boolean;
   getCellSpan?: GetCellSpan;
+  /** Extra space in px to leave below a row, by row index. */
+  extraHeights?: ReadonlyMap<number, number>;
 }
 
 const Table = ({
@@ -221,15 +243,37 @@ const Table = ({
   containerStyle,
   containerClassName,
   resizable = false,
+  fullWidth: fullWidthProp,
   getCellSpan,
+  extraHeights,
 }: TableProps) => {
   const storeRef = useRef<TableStore | null>(null);
   if (!storeRef.current) storeRef.current = createTableStore();
   const store = storeRef.current;
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inheritedFullWidth = useContext(FullWidthContext);
+  const fullWidth = fullWidthProp ?? inheritedFullWidth;
+
+  useLayoutEffect(() => {
+    if (!fullWidth || !containerRef.current) return;
+    const observer = new ResizeObserver(([entry]) =>
+      store.setAvailableWidth(Math.floor(entry.contentRect.width))
+    );
+    observer.observe(containerRef.current);
+    return () => {
+      observer.disconnect();
+      store.setAvailableWidth(0);
+    };
+  }, [fullWidth, store]);
+
+  const offsets = useMemo(
+    () => createOffsets(rowHeight, extraHeights),
+    [rowHeight, extraHeights]
+  );
   const config = useMemo<TableConfig>(
-    () => ({ totalData, rowHeight, height, overscan, resizable }),
-    [totalData, rowHeight, height, overscan, resizable]
+    () => ({ totalData, rowHeight, height, overscan, resizable, offsets }),
+    [totalData, rowHeight, height, overscan, resizable, offsets]
   );
 
   const fallbackColumnCount = countColumns(children);
@@ -250,12 +294,13 @@ const Table = ({
       <ConfigContext.Provider value={config}>
         <SpanSourceContext.Provider value={spanSource}>
           <div
+            ref={containerRef}
             style={{
               border: "1px solid",
               borderRadius: "4px",
               ...containerStyle,
               height,
-              width: "fit-content",
+              width: fullWidth ? "auto" : "fit-content",
               maxWidth: containerStyle?.maxWidth ?? "100%",
               overflow: "auto",
               position: "relative",

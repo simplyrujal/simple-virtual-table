@@ -35,6 +35,14 @@
     return Array.from(result, (width) => width ?? 100);
   };
 
+  const maxWidths = () => {
+    const result: (number | undefined)[] = [];
+    for (const cell of cells.cells) {
+      if (cell.colSpan === 1) result[cells.columnOf(cell)] = cell.maxWidth;
+    }
+    return result;
+  };
+
   setContext<TheadContext>(theadContextKey, { cells });
 
   onMount(() => {
@@ -45,6 +53,9 @@
       },
       get widths() {
         return widths();
+      },
+      get maxWidths() {
+        return maxWidths();
       },
     });
   });

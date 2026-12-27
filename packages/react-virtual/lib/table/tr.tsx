@@ -67,8 +67,15 @@ const useRowSpans = (rowIndex: number, shapes: CellShape[], enabled: boolean) =>
 };
 
 const Tr = ({ children, style, rowIndex: rowIndexProp, ...props }: TrProps) => {
-  const { contentWidth, rowHeight, totalData, columnCount, prefixWidths, span } =
-    useTbodyContext();
+  const {
+    contentWidth,
+    rowHeight,
+    offsets,
+    totalData,
+    columnCount,
+    prefixWidths,
+    span,
+  } = useTbodyContext();
   const autoIndex = useRowIndex();
   const rowIndex = rowIndexProp ?? autoIndex;
   if (rowIndex === null) {
@@ -121,7 +128,7 @@ const Tr = ({ children, style, rowIndex: rowIndexProp, ...props }: TrProps) => {
           position: "absolute",
           left: 0,
           right: 0,
-          top: rowIndex * rowHeight,
+          top: offsets.top(rowIndex),
           display: "flex",
           width: "100%",
           minWidth: contentWidth,

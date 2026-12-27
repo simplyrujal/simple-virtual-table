@@ -49,6 +49,9 @@
     get width() {
       return width;
     },
+    get maxWidth() {
+      return maxWidth;
+    },
   };
   thead.cells.add(cell);
   onMount(() => thead.cells.mounted(cell));

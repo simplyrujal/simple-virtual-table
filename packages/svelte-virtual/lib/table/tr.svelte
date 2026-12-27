@@ -81,7 +81,7 @@
 
 <div
   {...restProps}
-  style="position:absolute;left:0;right:0;top:{rowIndex * table.rowHeight}px;display:flex;width:100%;min-width:{table.contentWidth}px;height:{table.rowHeight * tbody.maxRowSpan(rowIndex)}px;border-bottom:1px solid #e0e0e0;background-color:{rowIndex % 2 === 0 ? '#ffffff' : '#fafafa'};box-sizing:border-box;{style}"
+  style="position:absolute;left:0;right:0;top:{table.offsets.top(rowIndex)}px;display:flex;width:100%;min-width:{table.contentWidth}px;height:{table.rowHeight * tbody.maxRowSpan(rowIndex)}px;border-bottom:1px solid #e0e0e0;background-color:{rowIndex % 2 === 0 ? '#ffffff' : '#fafafa'};box-sizing:border-box;{style}"
 >
   {@render children()}
 </div>

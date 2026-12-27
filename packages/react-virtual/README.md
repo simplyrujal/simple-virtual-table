@@ -6,6 +6,7 @@ Build large tables (100,000+ rows) without rendering them all. Only the visible 
 small overscan buffer — is mounted at any time.
 
 - ⚡ **Row virtualization** — a constant number of DOM nodes regardless of dataset size
+- 📐 **Tables from a JSON Schema** — `STable` adds sorting, custom cells and expandable rows
 - 🧩 **`colSpan` / `rowSpan`** — merged cells, set on the cell like HTML
 - 🎯 **Granular re-renders** — `useSyncExternalStore` selectors, so scrolling doesn't re-render headers
 - 🧵 **SSR-safe** — renders correctly on the server (Next.js, Remix, Astro)
@@ -74,6 +75,74 @@ export default function App() {
 
 ---
 
+## Tables from a schema
+
+`STable` builds the table from a JSON Schema: columns, formatting, sorting, merged cells, custom
+cells and expandable rows. `schema` describes a row, and the optional `uiSchema` describes how to
+show it, as in react-jsonschema-form.
+
+```ts
+const schema = {
+  type: "object",
+  properties: {
+    id: { type: "integer", title: "Order" },
+    customer: { type: "string" },
+    placedAt: { type: "string", format: "date" },
+    status: {
+      oneOf: [
+        { const: "paid", title: "Paid" },
+        { const: "refunded", title: "Refunded" },
+      ],
+    },
+    total: { type: "number" },
+    refundReason: { type: "string" },
+  },
+};
+
+const uiSchema = {
+  sort: { key: "customer", direction: "asc" },
+  columns: {
+    id: { width: 90 },
+    customer: { rowSpan: "auto" },
+    total: { format: { type: "number", style: "currency", currency: "USD" } },
+    refundReason: { visibleWhen: { field: "status", equals: "refunded" } },
+    actions: { title: "Actions", cell: "actions", width: 120 },
+  },
+};
+```
+
+```tsx
+const [orders, setOrders] = useState(initialOrders);
+const remove = (id) => setOrders((all) => all.filter((order) => order.id !== id));
+
+<STable
+  schema={schema}
+  uiSchema={uiSchema}
+  data={orders}
+  height={420}
+  cells={{
+    actions: ({ row }) => <button onClick={() => remove(row.id)}>Remove</button>,
+  }}
+  detail={{
+    render: (order) => <STable schema={itemSchema} data={order.items} height={132} />,
+  }}
+/>
+```
+
+- **Custom cells:** `cell` names a renderer from `cells`. It receives `value`, `text`, `row`,
+  `index`, `column` and `options`. Settings that are not in the schema, such as `actions`, add a column.
+- **Sorting:** click a header. Use `sort`, `onSortChange` and `manualSort` for server-side sorting.
+- **Merged cells:** `rowSpan: "auto"` merges neighbouring equal values, after sorting. `rowSpan` and
+  `colSpan` also take a number, `{ field: "span" }` or a function.
+- **Expandable rows:** `detail` opens a panel below the row, such as a nested table. Its height is
+  measured for you, and tables inside it fill the width unless you set `fullWidth={false}`. Add `single: true` to keep one row open at a time.
+- **Row identity:** rows are identified by `id`. Set `rowKey` if yours use another field.
+
+All props and column settings are in the
+[docs](https://simplyrujal.github.io/simple-virtual-table/#/schema).
+
+---
+
 ## Components
 
 ### `Table`
@@ -91,6 +160,8 @@ Root component. Provides virtualization state and span layout to all children.
 | `containerClassName` | `string` | No | — | Class applied to the scroll container |
 | `resizable` | `boolean` | No | `false` | Enable drag-to-resize column handles (see [Resizable columns](#resizable-columns)) |
 | `getCellSpan` | `(row, col) => { rowSpan?, colSpan? } \| null` | No | — | Advanced: compute spans by position (see [Spanning](#spanning)) |
+| `fullWidth` | `boolean` | No | `false` | Stretch columns to the available width. On by default inside an expanded row |
+| `extraHeights` | `ReadonlyMap<number, number>` | No | — | Advanced: extra space in px below a row, by row index |
 
 ### `Thead`
 
@@ -304,7 +375,8 @@ spans set on `Td` are laid out after hydration.
 
 - **Fixed row height.** `rowHeight` must match your actual rendered row height; variable heights are
   not supported.
-- **No built-in sorting, filtering, or selection.** Sort/filter your array before passing it as `data`.
+- **No built-in filtering or selection.** Filter your array before passing it as `data`. `STable` sorts
+  for you; with `Table`, sort the array yourself.
 
 ---
 
